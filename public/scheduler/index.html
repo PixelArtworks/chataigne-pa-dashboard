@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Scheduler</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js"></script>
+</head>
+<body>
+<div id="app">
+
+  <!-- ── Header ────────────────────────────────────────────────────────────── -->
+  <header class="app-header">
+    <span class="app-logo">SCHEDULER</span>
+
+    <div class="header-right">
+      <div id="next-badge" class="next-event-badge hidden">Next: <span id="next-label">—</span></div>
+
+      <button id="enable-toggle-btn" class="enable-toggle is-on" title="Enable / disable the scheduler">
+        <span class="enable-dot"></span>
+        <span id="enable-label" class="enable-label">SCHEDULER ON</span>
+      </button>
+
+      <div style="display:flex;align-items:center;gap:6px">
+        <div id="ws-dot" class="ws-dot disconnected"></div>
+        <span id="ws-label" class="ws-label">Disconnected</span>
+      </div>
+
+      <button id="settings-btn"     class="btn-ghost icon-btn" title="Settings">⚙</button>
+      <button id="log-toggle-btn"   class="btn-ghost   btn-mono">LOG</button>
+      <button id="rail-toggle-btn"  class="btn-outline btn-mono" title="Toggle routine library">ROUTINES</button>
+      <button id="add-btn"          class="btn-primary">+ EVENT</button>
+    </div>
+  </header>
+
+  <!-- ── Body ──────────────────────────────────────────────────────────────── -->
+  <div class="app-body">
+    <!-- Routine library (left rail) -->
+    <aside id="routine-rail">
+      <div class="rail-header">
+        <span class="rail-title">Routine Library</span>
+        <button class="btn-ghost" id="rail-close-btn" style="width:28px;height:28px;padding:0;justify-content:center">✕</button>
+      </div>
+      <div id="routine-list"></div>
+      <button class="new-routine-btn" id="rail-new-routine-btn">+ NEW ROUTINE</button>
+    </aside>
+
+    <div id="calendar-wrap">
+      <div id="calendar"></div>
+    </div>
+
+    <!-- Log panel -->
+    <aside id="log-panel">
+      <div class="log-header">
+        <span class="log-title">Event Log</span>
+        <button class="btn-ghost" id="log-close-btn" style="width:28px;height:28px;padding:0;justify-content:center">✕</button>
+      </div>
+      <ul id="log-list"></ul>
+    </aside>
+  </div>
+</div>
+
+<!-- ── Event Modal (one-off events) ──────────────────────────────────────── -->
+<div id="modal" class="modal-overlay hidden">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-header">
+      <h2 id="modal-title">Add Event</h2>
+      <button class="btn-ghost" id="modal-close-btn" style="width:28px;height:28px;padding:0;justify-content:center">✕</button>
+    </div>
+
+    <div class="modal-body" id="modal-body">
+      <div class="form-field">
+        <label for="f-title">Event Name</label>
+        <input id="f-title" type="text" placeholder="e.g. Morning Power On" autocomplete="off">
+      </div>
+
+      <div class="form-field">
+        <label for="f-type">Repeat</label>
+        <select id="f-type">
+          <option value="once">One-time</option>
+          <option value="daily">Every day</option>
+          <option value="weekdays">Weekdays (Mon – Fri)</option>
+          <option value="weekly">Custom days…</option>
+        </select>
+      </div>
+
+      <div class="form-field" id="date-field">
+        <label for="f-date">Date</label>
+        <input id="f-date" type="date">
+      </div>
+
+      <div class="form-field hidden" id="days-field">
+        <label>Days of week</label>
+        <div class="day-grid">
+          <button type="button" class="day-btn" data-day="1">Mon</button>
+          <button type="button" class="day-btn" data-day="2">Tue</button>
+          <button type="button" class="day-btn" data-day="3">Wed</button>
+          <button type="button" class="day-btn" data-day="4">Thu</button>
+          <button type="button" class="day-btn" data-day="5">Fri</button>
+          <button type="button" class="day-btn" data-day="6">Sat</button>
+          <button type="button" class="day-btn" data-day="0">Sun</button>
+        </div>
+      </div>
+
+      <div class="form-field">
+        <label for="f-time">Time (24 h)</label>
+        <input id="f-time" type="time">
+      </div>
+
+      <div class="form-section-label">
+        Action
+        <button type="button" id="refresh-presets-btn" class="btn-ghost"
+          title="Re-fetch action presets from the backend"
+          style="float:right;height:22px;padding:0 8px;font-size:9px;letter-spacing:.1em">↻ REFRESH</button>
+      </div>
+
+      <div class="form-field">
+        <label for="f-preset">Action</label>
+        <select id="f-preset">
+          <option value="">— Custom (advanced) —</option>
+        </select>
+        <div id="preset-hint" class="preset-hint">
+          No actions discovered. Add trigger buttons to a backend dashboard
+          (passworded dashboards are skipped), then click <em>↻ REFRESH</em>.
+        </div>
+      </div>
+
+      <details class="advanced-block" id="advanced-block">
+        <summary>Advanced — control address</summary>
+        <div class="form-field" style="margin-top:8px">
+          <input id="f-address" type="text"
+            placeholder="/states/portal/processors/portalPowerOn/trigger">
+        </div>
+      </details>
+
+      <!-- Value type / custom value — hidden for now -->
+      <div class="form-row" style="display:none">
+        <div class="form-field">
+          <label for="f-value-type">Value Type</label>
+          <select id="f-value-type">
+            <option value="trigger">Trigger (true)</option>
+            <option value="true">Boolean true</option>
+            <option value="false">Boolean false</option>
+            <option value="string">String…</option>
+            <option value="number">Number…</option>
+          </select>
+        </div>
+        <div class="form-field" id="custom-val-field" style="display:none">
+          <label for="f-custom-val">Value</label>
+          <input id="f-custom-val" type="text" placeholder="">
+        </div>
+      </div>
+
+      <div class="form-section-label">Appearance</div>
+      <div class="form-field">
+        <label>Colour</label>
+        <div class="color-grid" id="color-grid">
+          <button type="button" class="color-swatch" data-color="#3aaa7a" style="background:#3aaa7a"></button>
+          <button type="button" class="color-swatch" data-color="#4a8adf" style="background:#4a8adf"></button>
+          <button type="button" class="color-swatch" data-color="#7a5adf" style="background:#7a5adf"></button>
+          <button type="button" class="color-swatch" data-color="#e8a040" style="background:#e8a040"></button>
+          <button type="button" class="color-swatch" data-color="#e85050" style="background:#e85050"></button>
+          <button type="button" class="color-swatch" data-color="#e84a9a" style="background:#e84a9a"></button>
+          <button type="button" class="color-swatch" data-color="#40c8e8" style="background:#40c8e8"></button>
+          <button type="button" class="color-swatch" data-color="#888888" style="background:#888888"></button>
+        </div>
+      </div>
+
+      <div class="toggle-row">
+        <input id="f-enabled" type="checkbox" checked>
+        <label for="f-enabled">Event enabled (will fire at scheduled time)</label>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button id="delete-btn" class="btn-danger hidden">Delete Event</button>
+      <div class="modal-footer-right">
+        <button id="cancel-btn" class="btn-ghost">Cancel</button>
+        <button id="save-btn"   class="btn-primary">Save Event</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Routine Editor Modal ──────────────────────────────────────────────── -->
+<div id="routine-modal" class="modal-overlay hidden">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="routine-modal-title">
+    <div class="modal-header">
+      <h2 id="routine-modal-title">New Routine</h2>
+      <button class="btn-ghost" id="routine-modal-close-btn" style="width:28px;height:28px;padding:0;justify-content:center">✕</button>
+    </div>
+
+    <div class="modal-body">
+      <div class="form-field">
+        <label for="rk-name">Routine Name</label>
+        <input id="rk-name" type="text" placeholder="e.g. Standard Showday" autocomplete="off">
+      </div>
+
+      <div class="form-field">
+        <label>Colour</label>
+        <div class="color-grid" id="rk-color-grid"></div>
+      </div>
+
+      <div class="form-section-label">Events in this routine</div>
+
+      <div class="routine-events" id="rk-events-list">
+        <div class="routine-events-empty">No events yet — add one below.</div>
+      </div>
+      <button type="button" class="add-re-btn" id="rk-add-event-btn">+ ADD EVENT TO ROUTINE</button>
+    </div>
+
+    <div class="modal-footer">
+      <button id="routine-delete-btn" class="btn-danger hidden">Delete Routine</button>
+      <div class="modal-footer-right">
+        <button id="routine-cancel-btn" class="btn-ghost">Cancel</button>
+        <button id="routine-save-btn"   class="btn-primary">Save Routine</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Routine-Event sub-modal (events authored within a routine) ────────── -->
+<div id="re-modal" class="modal-overlay hidden">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="re-modal-title">
+    <div class="modal-header">
+      <h2 id="re-modal-title">Add Routine Event</h2>
+      <button class="btn-ghost" id="re-modal-close-btn" style="width:28px;height:28px;padding:0;justify-content:center">✕</button>
+    </div>
+
+    <div class="modal-body">
+      <div class="form-field">
+        <label for="re-title">Event Name</label>
+        <input id="re-title" type="text" placeholder="e.g. Power On" autocomplete="off">
+      </div>
+
+      <div class="form-field">
+        <label for="re-time">Time (24 h)</label>
+        <input id="re-time" type="time">
+      </div>
+
+      <div class="form-section-label">Action</div>
+
+      <div class="form-field">
+        <label for="re-preset">Action</label>
+        <select id="re-preset">
+          <option value="">— Custom (advanced) —</option>
+        </select>
+      </div>
+
+      <details class="advanced-block" id="re-advanced">
+        <summary>Advanced — control address</summary>
+        <div class="form-field" style="margin-top:8px">
+          <input id="re-address" type="text"
+            placeholder="/states/portal/processors/portalPowerOn/trigger">
+        </div>
+      </details>
+
+      <!-- Value type — hidden for now -->
+      <div class="form-row" style="display:none">
+        <div class="form-field">
+          <label for="re-value-type">Value Type</label>
+          <select id="re-value-type">
+            <option value="trigger">Trigger (true)</option>
+            <option value="true">Boolean true</option>
+            <option value="false">Boolean false</option>
+            <option value="string">String…</option>
+            <option value="number">Number…</option>
+          </select>
+        </div>
+        <div class="form-field" id="re-custom-val-field" style="display:none">
+          <label for="re-custom-val">Value</label>
+          <input id="re-custom-val" type="text">
+        </div>
+      </div>
+
+      <div class="form-section-label">Appearance</div>
+      <div class="form-field">
+        <label>Colour</label>
+        <div class="color-grid" id="re-color-grid"></div>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button id="re-delete-btn" class="btn-danger hidden">Delete</button>
+      <div class="modal-footer-right">
+        <button id="re-cancel-btn" class="btn-ghost">Cancel</button>
+        <button id="re-save-btn"   class="btn-primary">Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Assignment Modal (apply a routine to date(s)) ─────────────────────── -->
+<div id="assign-modal" class="modal-overlay hidden">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="assign-modal-title">
+    <div class="modal-header">
+      <h2 id="assign-modal-title">Apply Routine</h2>
+      <button class="btn-ghost" id="assign-modal-close-btn" style="width:28px;height:28px;padding:0;justify-content:center">✕</button>
+    </div>
+
+    <div class="modal-body">
+      <div class="form-field">
+        <label for="as-routine">Routine</label>
+        <select id="as-routine"></select>
+      </div>
+
+      <div class="form-field">
+        <label for="as-type">Repeat</label>
+        <select id="as-type">
+          <option value="once">One-time</option>
+          <option value="daily">Every day</option>
+          <option value="weekdays">Weekdays (Mon – Fri)</option>
+          <option value="weekly">Custom days…</option>
+        </select>
+      </div>
+
+      <div class="form-field" id="as-date-field">
+        <label for="as-date">Date</label>
+        <input id="as-date" type="date">
+      </div>
+
+      <div class="form-field hidden" id="as-days-field">
+        <label>Days of week</label>
+        <div class="day-grid">
+          <button type="button" class="day-btn assign-day-btn" data-day="1">Mon</button>
+          <button type="button" class="day-btn assign-day-btn" data-day="2">Tue</button>
+          <button type="button" class="day-btn assign-day-btn" data-day="3">Wed</button>
+          <button type="button" class="day-btn assign-day-btn" data-day="4">Thu</button>
+          <button type="button" class="day-btn assign-day-btn" data-day="5">Fri</button>
+          <button type="button" class="day-btn assign-day-btn" data-day="6">Sat</button>
+          <button type="button" class="day-btn assign-day-btn" data-day="0">Sun</button>
+        </div>
+      </div>
+
+      <div class="toggle-row">
+        <input id="as-enabled" type="checkbox" checked>
+        <label for="as-enabled">Assignment enabled</label>
+      </div>
+
+      <div class="clash-banner hidden" id="clash-banner">
+        <div class="clash-banner-title">⚠ Routine Time Clash</div>
+        <div>One or more events in this routine fire at the same time as another routine already on the schedule. Resolve before saving.</div>
+        <ul id="clash-list"></ul>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button id="assign-delete-btn" class="btn-danger hidden">Detach Routine</button>
+      <div class="modal-footer-right">
+        <button id="assign-cancel-btn" class="btn-ghost">Cancel</button>
+        <button id="assign-save-btn"   class="btn-primary">Apply</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Settings Modal ────────────────────────────────────────────────────── -->
+<div id="settings-modal" class="modal-overlay hidden">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+    <div class="modal-header">
+      <h2 id="settings-modal-title">Settings</h2>
+      <button class="btn-ghost" id="settings-close-btn" style="width:28px;height:28px;padding:0;justify-content:center">✕</button>
+    </div>
+
+    <div class="modal-body">
+      <div class="form-section-label">Backend Broadcast</div>
+
+      <div class="preset-hint">
+        Optional. Configure variable addresses to mirror the scheduler's
+        state on the backend. The exact format depends on which backend
+        you're connected to — e.g. for Chataigne, addresses look like
+        <code>/customVariables/group/variables/var/var</code>.
+      </div>
+
+      <div class="form-field">
+        <label for="set-enable-addr">Enable State (boolean) — sent as 1/0 when the toggle changes</label>
+        <input id="set-enable-addr" type="text"
+          placeholder="/customVariables/scheduler/variables/enabled/enabled">
+      </div>
+
+      <div class="form-field">
+        <label for="set-next-addr">Next Event (string) — sent every 15 s as the upcoming event label</label>
+        <input id="set-next-addr" type="text"
+          placeholder="/customVariables/scheduler/variables/nextEvent/nextEvent">
+      </div>
+
+      <details class="advanced-block" id="settings-test-block">
+        <summary>Test broadcast</summary>
+        <div class="form-field" style="margin-top:8px; gap: 8px;">
+          <button type="button" class="btn-ghost btn-mono" id="set-test-enable-btn">Send Enable State</button>
+          <button type="button" class="btn-ghost btn-mono" id="set-test-next-btn">Send Next Event</button>
+        </div>
+      </details>
+    </div>
+
+    <div class="modal-footer">
+      <div></div>
+      <div class="modal-footer-right">
+        <button id="settings-cancel-btn" class="btn-ghost">Cancel</button>
+        <button id="settings-save-btn"   class="btn-primary">Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast notification -->
+<div id="fire-toast"></div>
+
+<script type="module" src="./core.js"></script>
+</body>
+</html>

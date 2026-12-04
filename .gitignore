@@ -1,0 +1,29 @@
+# ── Dependencies ──────────────────────────────────────────────────────────────
+node_modules/
+
+# ── Build output ──────────────────────────────────────────────────────────────
+dist/
+dist-*/
+*.zip
+
+# Packaged picker-server binaries (ffmpeg/ffprobe/pkg output — hundreds of MB)
+picker-server/dist/
+
+# ── Local machine / tooling junk ──────────────────────────────────────────────
+sync.ffs_db
+.tmp_check.js
+*.log
+*.tsbuildinfo
+
+# ── Local config & secrets ────────────────────────────────────────────────────
+.env
+.env.*
+!.env.example
+picker-server/config.json
+
+# ── Editors / OS ──────────────────────────────────────────────────────────────
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

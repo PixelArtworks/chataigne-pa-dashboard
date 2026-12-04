@@ -1,0 +1,54 @@
+/* Order matters: pa first (provides defaults at :root), then modon overrides
+   when [data-brand="modon"] is set on the <html> element. */
+@import './themes/pa.css';
+@import './themes/modon.css';
+@import './themes/bat.css';
+@import './themes/olympia.css';
+@import './tokens.css';
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body, #app {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  /* Kiosk: no pan/zoom gestures, no overscroll bounce (paired with the
+     gesture handlers in App.vue and the locked viewport meta). */
+  touch-action: none;
+  overscroll-behavior: none;
+}
+
+/* …but embedded iframes are their own browsing context and must stay fully
+   interactive (tap + scroll inside). touch-action isn't inherited, so the kiosk
+   lock above already doesn't reach them — this makes that explicit so no engine
+   (e.g. iOS WebKit) can fold the iframe into the page's touch-action lock. */
+iframe {
+  touch-action: auto;
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+  border: none;
+  background: none;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}

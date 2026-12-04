@@ -1,0 +1,21 @@
+/* Structural tokens — brand-agnostic.
+   Spacing, motion, layout primitives that stay constant across themes.
+   Brand tokens (colour + typography + radius + logo) live in /themes/*.css. */
+
+:root {
+  /* Spacing */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+
+  /* Border width */
+  --border-width: 1px;
+  --border: var(--border-width) solid var(--color-border);
+
+  /* Motion */
+  --duration-fast: 60ms;
+  --duration-base: 120ms;
+  --easing: cubic-bezier(0.16, 1, 0.3, 1);
+}

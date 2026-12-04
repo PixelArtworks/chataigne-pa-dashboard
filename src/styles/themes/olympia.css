@@ -1,0 +1,220 @@
+/* Olympia (Kensington) — Dark
+   Source: design tokens read off olympia.co.uk (Dec 2026)
+
+   Palette:
+     AUBERGINE  #301444  (--swatch--purple-950, the lead brand colour)
+     CORAL      #FF5050  (--swatch--coral-700, the accent)
+     PAPER      #FEFEF1  (--swatch--paper-50, the off-white)
+     DARK       #1F1F1F
+     MILDMAY    #1B62D1  (secondary, unused here)
+
+   Typography: the site runs Inter (body) + PP Fragment (display). PP Fragment
+   is a licensed Pangram face and Inter is not bundled here, so the stack falls
+   back to whatever modern grotesque the panel has. Dropping Inter's woff2 into
+   /public/fonts and adding an @font-face below is the only step needed to make
+   this exact — everything else already matches the brand.
+
+   Design intent:
+     - The operator's per-control colours are KEPT, because the noisette is
+       already authored in the Olympia palette (paper = go, coral = stop).
+       Nothing here fights Chataigne; it only supplies chrome Chataigne has no
+       setting for: radius, tracking, panels, readout treatment.
+     - Flat. No bevels, no gradients, no motion beyond a 120ms state change.
+
+   Activate via ?brand=olympia */
+
+:root[data-brand="olympia"] {
+  /* Surfaces */
+  --color-bg:          #190A22;   /* deep aubergine-black canvas */
+  --color-surface:     #241033;   /* card / panel */
+  --color-surface-2:   #2A1240;   /* readout field */
+  --color-text:        #FEFEF1;   /* paper */
+  --color-border:      rgba(254, 254, 241, 0.18);
+  --color-muted:       #A78FB8;
+  --color-overlay:     rgba(254, 254, 241, 0.06);
+
+  /* Control states — active inverts to paper-on-aubergine */
+  --color-on:          #FEFEF1;
+  --color-on-text:     #301444;
+  --color-off:         transparent;
+  --color-off-text:    #FEFEF1;
+  --color-triggered:   #FF5050;
+
+  /* Slider */
+  --color-track:       rgba(254, 254, 241, 0.14);
+  --color-fill:        #FF5050;
+  --color-thumb:       #FEFEF1;
+
+  /* Connection dot */
+  --color-connected:   #2E9E6B;
+  --color-disconnected:#FF5050;
+
+  /* Semantic roles */
+  --color-positive:      #FEFEF1;
+  --color-positive-text: #301444;
+  --color-danger:        #FF5050;
+  --color-danger-text:   #1F1F1F;
+
+  /* Status readouts (used by StatusLight when the item carries no colours) */
+  --color-status-on:   #2E9E6B;
+  --color-status-off:  #2A1240;
+
+  /* Typography */
+  --font-heading: 'Inter', 'Suisse Int\'l', 'Segoe UI Variable Display', 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
+  --font-body:    'Inter', 'Suisse Int\'l', 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
+  --font-mono:    'Inter', 'Suisse Int\'l', 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
+
+  --tracking-button:   0.10em;   /* Olympia sets buttons uppercase + wide */
+  --tracking-display:  0.02em;
+
+  /* Corner radius — the site's --radius-small / --radius-main */
+  --radius-sm:         8px;
+  --radius-md:         16px;
+  --radius-pill:       999px;
+
+  --border-width:      1px;
+
+  --brand-name:        'OLYMPIA';
+
+  /* Opt in to the two canvas features the shared template keeps off by
+     default (both no-ops for PA / MODON / BAT). */
+  --group-panel-display: block;
+  --brand-mark-display:  block;
+
+  /* Brand mark placement, in CANVAS px (1920 x 1080 here). */
+  --brand-mark-left:   40px;
+  --brand-mark-top:    36px;
+  --brand-mark-width:  150px;
+  --brand-mark-height: 64px;
+  --brand-mark-color:  #FEFEF1;
+  --brand-mark-url:    url('/olympia-logo.svg');
+}
+
+/* ── Buttons ────────────────────────────────────────────────────────────────
+   Chataigne supplies the fill; this supplies the shape and the type. The
+   operator's 15px bevel is reduced to a hairline so a button reads as a
+   surface, not a 3D widget. */
+:root[data-brand="olympia"] .trigger-btn,
+:root[data-brand="olympia"] .toggle-btn,
+:root[data-brand="olympia"] .link-btn {
+  --btn-border-width: 1px !important;
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  padding: 10px 18px !important;
+}
+:root[data-brand="olympia"] .trigger-btn .label,
+:root[data-brand="olympia"] .toggle-btn .label,
+:root[data-brand="olympia"] .link-btn .label {
+  text-align: center;
+  line-height: 1.2;
+  overflow-wrap: break-word;
+  max-width: 100%;
+}
+/* Press flash → coral, whatever the resting fill is. */
+:root[data-brand="olympia"] .trigger-btn.is-triggered {
+  background-color: var(--color-triggered) !important;
+  color: var(--color-danger-text) !important;
+  border-color: var(--color-triggered) !important;
+}
+
+/* ── Section labels (comment items) ─────────────────────────────────────────
+   Uppercase, tracked, aligned to the top of their box so a heading sits above
+   its group rather than floating mid-air. */
+:root[data-brand="olympia"] .comment {
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  font-weight: 600;
+  align-items: flex-start;
+  padding: 0;
+}
+
+/* ── Group panels ───────────────────────────────────────────────────────────
+   Chataigne draws a box around a DashboardGroupItem; the web client never did.
+   DashboardCanvas now emits one, hidden unless a theme opts in. */
+:root[data-brand="olympia"] .group-panel {
+  border-radius: var(--radius-md);
+}
+
+/* ── Status tiles ───────────────────────────────────────────────────────────
+   A read-only Boolean arrives as a StatusLight. Use the colours the operator
+   set on the item in Chataigne (background = off, foreground = on) so the
+   desktop app and the browser agree, instead of the hardcoded green/red LED. */
+:root[data-brand="olympia"] .status-light {
+  border-radius: var(--radius-sm);
+  border-color: var(--color-border);
+  box-shadow: none;
+  background: var(--item-bg, var(--color-status-off)) !important;
+}
+/* The default LED glow is a red/green halo — wrong once the tile is carrying
+   the operator's own colours. (.led is more specific inside the component, so
+   this has to name it too.) */
+:root[data-brand="olympia"] .status-light.led {
+  box-shadow: none;
+  border-color: var(--color-border);
+}
+:root[data-brand="olympia"] .status-light.is-on {
+  background: var(--item-fg, var(--color-status-on)) !important;
+}
+:root[data-brand="olympia"] .status-light .label {
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-shadow: none;
+}
+
+/* ── Read-only string readouts ──────────────────────────────────────────────
+   A readOnly String is a live readout (matrix preset, play mode, timecode), not
+   a disabled input. Drop the "disabled" treatment and let it read as data. */
+:root[data-brand="olympia"] .string-input[readonly] {
+  opacity: 1;
+  cursor: default;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  border-radius: var(--radius-sm);
+}
+:root[data-brand="olympia"] .string-input[readonly]:focus {
+  border-color: var(--str-border, var(--color-border));
+}
+
+/* Numeric readouts match. */
+:root[data-brand="olympia"] .num-label,
+:root[data-brand="olympia"] .int-step,
+:root[data-brand="olympia"] .enum-dropdown,
+:root[data-brand="olympia"] .enum-bar {
+  border-radius: var(--radius-sm);
+}
+
+/* A read-only Enum (projector power state is one) is a readout too — no
+   chevron, no "disabled" dimming, no not-allowed cursor. */
+:root[data-brand="olympia"] .enum-dropdown.is-readonly {
+  opacity: 1;
+  cursor: default;
+  background-image: none;
+  padding-right: var(--space-3);
+  text-align: center;
+  text-align-last: center;
+  font-weight: 600;
+}
+
+/* ── Chrome ─────────────────────────────────────────────────────────────────
+   One dashboard, so the switcher is a single chip — keep it quiet and out of
+   the way of the brand mark (which sits top-left inside the canvas). */
+:root[data-brand="olympia"] .dash-list {
+  top: auto !important;
+  bottom: 12px !important;
+  left: 12px !important;
+  gap: 6px !important;
+}
+:root[data-brand="olympia"] .dash-btn {
+  border-radius: var(--radius-pill) !important;
+  border: 1px solid var(--color-border) !important;
+  background: rgba(254, 254, 241, 0.06) !important;
+  color: var(--color-muted) !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase;
+}
+:root[data-brand="olympia"] .dash-btn.is-active {
+  background: var(--color-on) !important;
+  color: var(--color-on-text) !important;
+  border-color: var(--color-on) !important;
+}

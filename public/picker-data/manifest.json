@@ -1,0 +1,43 @@
+{
+  "_comment": "Mock Pixera resource manifest used by the picker prototype. Schema: each file may include `thumbnail` (URL to an image the browser can render — PNG/JPG/WebP/etc) or `path` (URL to the file itself; if extension is web-decodable image, the picker uses it directly). When neither is supplied the picker falls back to a deterministic coloured letter tile.",
+  "folders": [
+    {
+      "namePath": "Media/Hero",
+      "displayName": "Hero",
+      "files": [
+        { "name": "OpeningSequence_v01.mov", "size": 184320000, "modified": "2026-04-12T09:14:00Z", "thumbnail": "https://picsum.photos/seed/opening1/320/180" },
+        { "name": "OpeningSequence_v02.mov", "size": 192480000, "modified": "2026-04-18T16:02:00Z", "thumbnail": "https://picsum.photos/seed/opening2/320/180" },
+        { "name": "OpeningSequence_v03.mov", "size": 198750000, "modified": "2026-04-25T11:38:00Z", "thumbnail": "https://picsum.photos/seed/opening3/320/180" },
+        { "name": "OpeningSequence_v04.mov", "size": 201360000, "modified": "2026-05-01T14:21:00Z", "thumbnail": "https://picsum.photos/seed/opening4/320/180" },
+        { "name": "Logo_v1.png",  "size":  4120000, "modified": "2026-03-02T10:00:00Z", "thumbnail": "https://picsum.photos/seed/logoA/320/180" },
+        { "name": "Logo_V02.png", "size":  4180000, "modified": "2026-03-15T10:00:00Z", "thumbnail": "https://picsum.photos/seed/logoB/320/180" },
+        { "name": "Logo_v3.png",  "size":  4220000, "modified": "2026-04-08T10:00:00Z", "thumbnail": "https://picsum.photos/seed/logoC/320/180" },
+        { "name": "BackgroundLoop.mp4", "size": 88200000, "modified": "2026-02-20T08:00:00Z", "thumbnail": "https://picsum.photos/seed/bgloop/320/180" }
+      ]
+    },
+    {
+      "namePath": "Media/Speakers",
+      "displayName": "Speakers",
+      "files": [
+        { "name": "Keynote_v01.mp4", "size": 412000000, "modified": "2026-04-22T13:11:00Z" },
+        { "name": "Keynote_v02.mp4", "size": 418500000, "modified": "2026-04-28T17:55:00Z" },
+        { "name": "Panel_Intro_v01.mov", "size": 56300000, "modified": "2026-04-15T09:00:00Z" },
+        { "name": "LowerThird_Speaker1.png", "size": 380000, "modified": "2026-04-10T12:00:00Z" },
+        { "name": "LowerThird_Speaker2.png", "size": 390000, "modified": "2026-04-10T12:00:00Z" }
+      ]
+    },
+    {
+      "namePath": "Media/Stings",
+      "displayName": "Stings",
+      "files": [
+        { "name": "Sting_Walkin_v01.mov", "size": 12400000, "modified": "2026-03-30T09:00:00Z" },
+        { "name": "Sting_Walkin_v02.mov", "size": 12600000, "modified": "2026-04-04T09:00:00Z" },
+        { "name": "Sting_Walkout.mov",   "size": 11200000, "modified": "2026-03-30T09:00:00Z" },
+        { "name": "Hero_v01.mov", "size": 60000000, "modified": "2026-04-01T09:00:00Z" },
+        { "name": "Hero_v02.mov", "size": 61000000, "modified": "2026-04-08T09:00:00Z" },
+        { "name": "Hero_v01.png", "size":   400000, "modified": "2026-04-01T09:00:00Z" },
+        { "name": "Hero_v02.png", "size":   420000, "modified": "2026-04-08T09:00:00Z" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Scheduler</title>
+  <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js"></script>
+  <style>
+    /* ── PA brand fonts ──────────────────────────────────────────────────────── */
+    @font-face {
+      font-family: 'Grtsk Tera';
+      src: url('/fonts/GrtskTera-Regular.woff2') format('woff2');
+      font-weight: 400; font-style: normal; font-display: swap;
+    }
+    @font-face {
+      font-family: 'Grtsk Tera';
+      src: url('/fonts/GrtskTera-Medium.woff2') format('woff2');
+      font-weight: 500; font-style: normal; font-display: swap;
+    }
+    @font-face {
+      font-family: 'Grtsk';
+      src: url('/fonts/Grtsk-Regular.woff2') format('woff2');
+      font-weight: 400; font-style: normal; font-display: swap;
+    }
+    @font-face {
+      font-family: 'FK Grotesk Mono';
+      src: url('/fonts/FKGroteskMono-Medium.woff2') format('woff2');
+      font-weight: 400 500; font-style: normal; font-display: swap;
+    }
+
+    /* ── MODON / REH brand fonts ─────────────────────────────────────────────── */
+    @font-face {
+      font-family: 'Arizona Flare';
+      src: url('/fonts/ABCArizonaFlare-Light.woff2') format('woff2'),
+           url('/fonts/ABCArizonaFlare-Light.otf')   format('opentype');
+      font-weight: 300; font-style: normal; font-display: swap;
+    }
+    @font-face {
+      font-family: 'Arizona Flare';
+      src: url('/fonts/ABCArizonaFlare-Regular.otf') format('opentype');
+      font-weight: 400; font-style: normal; font-display: swap;
+    }
+
+    /* ── PA design tokens (default at :root) ─────────────────────────────────── */
+    :root,
+    :root[data-brand="pa"] {
+      /* Surfaces ─ #070707 base with subtle steps */
+      --bg:        #070707;
+      --surface:   #0d0d0d;
+      --surface-2: #141414;
+      --surface-3: #1a1a1a;
+
+      /* Lines & subdued text use translucent brand white for cohesion */
+      --border:    rgba(234, 234, 224, 0.18);
+      --border-2:  rgba(234, 234, 224, 0.10);
+      --text:      #eaeae0;
+      --muted:     rgba(234, 234, 224, 0.45);
+      --muted-2:   rgba(234, 234, 224, 0.30);
+
+      /* Accents — kept neutral with PA white for "on" states; status colours
+         reserved for live signals only (connected dot, fire toast) */
+      --accent:    #eaeae0;        /* primary "on" surface */
+      --accent-text: #070707;      /* text on accent */
+      --signal-go: #b8d8c4;        /* connected — soft brand-tinted green */
+      --danger:    #e07070;
+      --warn:      #d8a868;
+
+      --radius:    2px;
+
+      /* Typography — full PA brand stack */
+      --font-heading: 'Grtsk Tera', 'Arial Narrow', Arial, sans-serif;
+      --font-body:    'Grtsk', Arial, sans-serif;
+      --font-mono:    'FK Grotesk Mono', 'Courier New', monospace;
+
+      --tracking-button: 0.10em;
+      --brand-name: 'PA';
+
+      /* FullCalendar overrides */
+      --fc-border-color:              var(--border);
+      --fc-button-bg-color:           var(--surface);
+      --fc-button-border-color:       var(--border);
+      --fc-button-hover-bg-color:     var(--surface-2);
+      --fc-button-hover-border-color: var(--border);
+      --fc-button-active-bg-color:    var(--accent);
+      --fc-button-active-border-color:var(--accent);
+      --fc-button-text-color:         var(--text);
+      --fc-today-bg-color:            rgba(234,234,224,0.04);
+      --fc-page-bg-color:             var(--bg);
+      --fc-neutral-bg-color:          var(--surface);
+      --fc-highlight-color:           rgba(234,234,224,0.08);
+      --fc-now-indicator-color:       var(--danger);
+      --fc-list-event-hover-bg-color: var(--surface-2);
+      --fc-event-text-color:          #fff;
+    }
+
+    /* ── MODON / REH design tokens ─────────────────────────────────────────── */
+    :root[data-brand="modon"] {
+      /* Surfaces — light, warm */
+      --bg:         #F9F8F2;   /* Cotton */
+      --surface:    #E4EFEE;   /* Haze */
+      --surface-2:  #C6E0E0;   /* Aqua */
+      --surface-3:  #b3d4d4;
+
+      --border:     rgba(0, 63, 73, 0.22);
+      --border-2:   rgba(0, 63, 73, 0.12);
+      --text:       #003F49;   /* Teal */
+      --muted:      rgba(0, 63, 73, 0.50);
+      --muted-2:    rgba(0, 63, 73, 0.30);
+
+      --accent:       #003F49;   /* teal "on" */
+      --accent-text:  #F9F8F2;   /* cotton text on teal */
+      --signal-go:    #003F49;
+      --danger:       #c44545;
+      --warn:         #b07a2a;
+
+      --radius:    8px;          /* "fairly rounded" per brief */
+
+      --font-heading: 'Arizona Flare', Georgia, serif;
+      --font-body:    'Arizona Flare', Georgia, serif;
+      --font-mono:    'Arizona Flare', Georgia, serif;
+
+      --tracking-button: 0.08em;
+      --brand-name: 'REH';
+
+      /* FullCalendar overrides — re-bind to MODON colours */
+      --fc-today-bg-color:            rgba(0, 63, 73, 0.05);
+      --fc-highlight-color:           rgba(0, 63, 73, 0.10);
+      --fc-now-indicator-color:       var(--danger);
+      --fc-event-text-color:          #F9F8F2;
+    }
+    :root[data-brand="modon"] body { font-weight: 300; }
+
+    /* ── Reset & base ───────────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%; height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      font-size: 13px;
+      line-height: 1.5;
+      overflow: hidden;
+    }
+
+    button {
+      cursor: pointer;
+      font: inherit;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      color: var(--text);
+      padding: 0 12px;
+      height: 32px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 120ms, border-color 120ms, color 120ms;
+      white-space: nowrap;
+    }
+    button:hover { background: var(--surface-2); border-color: var(--muted); }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+      font-family: var(--font-mono);
+      font-weight: 500;
+      letter-spacing: 0.10em;
+      text-transform: uppercase;
+      font-size: 10px;
+    }
+    .btn-primary:hover { opacity: 0.85; background: var(--accent); }
+
+    .btn-ghost {
+      background: transparent;
+      border-color: transparent;
+      color: var(--muted);
+    }
+    .btn-ghost:hover { color: var(--text); background: var(--surface-2); border-color: transparent; }
+
+    /* Modifier — opt into the uppercase mono treatment we use on chrome buttons */
+    .btn-mono {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.10em;
+      text-transform: uppercase;
+    }
+
+    .btn-danger {
+      background: transparent;
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+    .btn-danger:hover { background: var(--danger); color: #fff; }
+
+    input, select, textarea {
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      font: inherit;
+      padding: 7px 10px;
+      outline: none;
+      transition: border-color 120ms;
+    }
+    input:focus, select:focus { border-color: var(--muted); }
+    input[type="checkbox"] { width: auto; }
+    input[type="color"] { padding: 2px; height: 32px; cursor: pointer; }
+
+    hr { border: none; border-top: 1px solid var(--border); margin: 4px 0; }
+
+    .hidden { display: none !important; }
+
+    /* ── App shell ──────────────────────────────────────────────────────────── */
+    #app {
+      display: flex;
+      flex-direction: column;
+      width: 100%; height: 100%;
+      overflow: hidden;
+    }
+
+    /* ── Header ─────────────────────────────────────────────────────────────── */
+    .app-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      height: 52px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      gap: 12px;
+      background: var(--surface);
+    }
+
+    .app-logo {
+      font-family: var(--font-heading);
+      font-size: 17px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      color: var(--text);
+      text-transform: uppercase;
+    }
+    /* Brand name pulled from --brand-name (set per theme).
+       Falls back to "PA" if a theme doesn't define it. */
+    .app-logo::before { content: var(--brand-name, 'PA') ' SCHEDULER'; }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ws-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--muted);
+      flex-shrink: 0;
+      transition: background 300ms;
+    }
+    .ws-dot.connected   { background: var(--signal-go); box-shadow: 0 0 6px var(--signal-go); }
+    .ws-dot.connecting  { background: var(--warn); }
+    .ws-dot.disconnected{ background: var(--danger); }
+
+    .ws-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .next-event-badge {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      padding: 4px 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+    .next-event-badge span { color: var(--text); }
+
+    /* ── Main / calendar area ───────────────────────────────────────────────── */
+    .app-body {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    #calendar-wrap {
+      flex: 1;
+      overflow: hidden;
+      padding: 16px;
+    }
+
+    #calendar {
+      height: 100%;
+    }
+
+    /* ── Log panel ──────────────────────────────────────────────────────────── */
+    #log-panel {
+      width: 280px;
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      background: var(--surface);
+      flex-shrink: 0;
+      transition: width 200ms ease, opacity 200ms;
+    }
+    #log-panel.collapsed { width: 0; opacity: 0; overflow: hidden; }
+
+    .log-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      height: 44px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .log-title {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    #log-list {
+      flex: 1;
+      overflow-y: auto;
+      list-style: none;
+      padding: 8px 0;
+    }
+    #log-list::-webkit-scrollbar { width: 4px; }
+    #log-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    .log-entry {
+      padding: 8px 14px;
+      border-bottom: 1px solid var(--border);
+      animation: fadeIn 300ms ease;
+    }
+    .log-entry-title {
+      font-size: 12px;
+      color: var(--text);
+      margin-bottom: 2px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .log-entry-meta {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+    }
+    .log-entry-status { color: var(--accent); }
+    .log-entry-status.err { color: var(--danger); }
+
+    @keyframes fadeIn { from { opacity:0; transform:translateY(-4px); } to { opacity:1; transform:none; } }
+
+    /* ── FullCalendar dark theme patches ────────────────────────────────────── */
+    .fc {
+      font-family: var(--font-body);
+    }
+    .fc .fc-toolbar-title {
+      font-size: 18px;
+      font-family: var(--font-heading);
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      color: var(--text);
+      text-transform: uppercase;
+    }
+    .fc .fc-button {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.10em;
+      text-transform: uppercase;
+      padding: 0 10px;
+      height: 30px;
+      border-radius: var(--radius) !important;
+    }
+    .fc .fc-button:focus { box-shadow: none; outline: none; }
+    .fc .fc-button-active, .fc .fc-button:active {
+      background-color: var(--accent) !important;
+      color: var(--accent-text) !important;
+      border-color: var(--accent) !important;
+    }
+    /* Day-of-week column headers — mono caps */
+    .fc .fc-col-header-cell-cushion {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.10em;
+      text-transform: uppercase;
+      color: var(--muted);
+      text-decoration: none;
+    }
+    .fc .fc-daygrid-day-number,
+    .fc .fc-list-day-text,
+    .fc .fc-list-day-side-text { color: var(--muted); text-decoration: none; font-family: var(--font-body); }
+    .fc .fc-timegrid-slot-label { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.05em; color: var(--muted); }
+    .fc .fc-event { border-radius: var(--radius); font-size: 11px; cursor: pointer; font-family: var(--font-body); }
+    .fc .fc-event-time { font-family: var(--font-mono); font-weight: 500; letter-spacing: 0.04em; }
+    .fc-event-disabled { opacity: 0.35; }
+    .fc .fc-timegrid-now-indicator-line { border-color: var(--danger); }
+    .fc .fc-timegrid-now-indicator-arrow { border-top-color: var(--danger); border-bottom-color: var(--danger); }
+    .fc .fc-list-empty { color: var(--muted); font-size: 12px; }
+    .fc .fc-list-event-title a { color: var(--text); text-decoration: none; }
+    .fc th { border-color: var(--border); }
+    .fc td { border-color: var(--border); }
+    .fc .fc-scrollgrid { border-color: var(--border); }
+    .fc .fc-daygrid-day.fc-day-today .fc-daygrid-day-number { color: var(--text); }
+    .fc .fc-daygrid-event { border-radius: var(--radius); }
+    .fc .fc-toolbar { gap: 8px; flex-wrap: wrap; }
+    .fc .fc-toolbar-chunk { display: flex; gap: 4px; align-items: center; }
+
+    /* ── Modal ──────────────────────────────────────────────────────────────── */
+    .modal-overlay {
+      position: fixed; inset: 0; z-index: 500;
+      background: rgba(0,0,0,0.75);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      width: 480px;
+      max-width: 95vw;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .modal-header h2 {
+      font-size: 17px;
+      font-family: var(--font-heading);
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text);
+    }
+    .modal-body {
+      padding: 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .modal-body::-webkit-scrollbar { width: 4px; }
+    .modal-body::-webkit-scrollbar-thumb { background: var(--border); }
+
+    .form-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .form-field label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .form-section-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--muted);
+      padding-top: 4px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* Day-of-week toggles */
+    .day-grid {
+      display: flex;
+      gap: 4px;
+    }
+    .day-btn {
+      flex: 1;
+      height: 32px;
+      padding: 0;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.04em;
+      border-color: var(--border);
+    }
+    .day-btn.active {
+      background: var(--text);
+      color: var(--bg);
+      border-color: var(--text);
+    }
+
+    /* Color swatches */
+    .color-grid {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .color-swatch {
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      padding: 0;
+      flex-shrink: 0;
+      transition: border-color 120ms, transform 120ms;
+    }
+    .color-swatch:hover { transform: scale(1.15); }
+    .color-swatch.active { border-color: var(--text); transform: scale(1.1); }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text);
+    }
+
+    .preset-hint {
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.5;
+      padding: 6px 8px;
+      background: var(--surface-2);
+      border-radius: var(--radius);
+      border-left: 2px solid var(--border);
+    }
+    .preset-hint code {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text);
+      background: var(--bg);
+      padding: 1px 4px;
+      border-radius: 2px;
+    }
+    .preset-hint em { color: var(--text); font-style: normal; }
+    .preset-hint.hidden { display: none; }
+    select#f-preset optgroup { font-style: normal; color: var(--muted); }
+    select#f-preset option   { color: var(--text); }
+
+    /* Advanced collapsible (control address) */
+    .advanced-block {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface-2);
+      overflow: hidden;
+    }
+    .advanced-block > summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 8px 12px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      user-select: none;
+      transition: color 120ms;
+    }
+    .advanced-block > summary::-webkit-details-marker { display: none; }
+    .advanced-block > summary::before {
+      content: '▸';
+      display: inline-block;
+      margin-right: 8px;
+      transition: transform 150ms;
+    }
+    .advanced-block[open] > summary::before { transform: rotate(90deg); }
+    .advanced-block > summary:hover { color: var(--text); }
+    .advanced-block > .form-field { padding: 0 12px 12px; }
+    .toggle-row input[type="checkbox"] {
+      width: 16px; height: 16px;
+      accent-color: var(--accent);
+    }
+
+    .modal-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+      gap: 8px;
+    }
+    .modal-footer-right { display: flex; gap: 8px; }
+
+    /* ── Tooltip / fired flash ──────────────────────────────────────────────── */
+    #fire-toast {
+      position: fixed;
+      bottom: 24px; left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--accent);
+      color: #fff;
+      padding: 10px 20px;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      z-index: 600;
+      transition: transform 300ms cubic-bezier(.34,1.56,.64,1), opacity 300ms;
+      opacity: 0;
+      white-space: nowrap;
+    }
+    #fire-toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ── Header ─────────────────────────────────────────────────────────────── -->
+  <header class="app-header">
+    <span class="app-logo"></span>
+
+    <div class="header-right">
+      <div id="next-badge" class="next-event-badge hidden">Next: <span id="next-label">—</span></div>
+      <div style="display:flex;align-items:center;gap:6px">
+        <div id="ws-dot" class="ws-dot disconnected"></div>
+        <span id="ws-label" class="ws-label">Disconnected</span>
+      </div>
+      <button id="log-toggle-btn" class="btn-ghost btn-mono">LOG</button>
+      <button id="add-btn" class="btn-primary">+ EVENT</button>
+    </div>
+  </header>
+
+  <!-- ── Body ──────────────────────────────────────────────────────────────── -->
+  <div class="app-body">
+    <div id="calendar-wrap">
+      <div id="calendar"></div>
+    </div>
+
+    <!-- Log panel -->
+    <aside id="log-panel">
+      <div class="log-header">
+        <span class="log-title">Event Log</span>
+        <button class="btn-ghost" id="log-close-btn" style="width:28px;height:28px;padding:0;justify-content:center">✕</button>
+      </div>
+      <ul id="log-list"></ul>
+    </aside>
+  </div>
+</div>
+
+<!-- ── Add / Edit Modal ────────────────────────────────────────────────────── -->
+<div id="modal" class="modal-overlay hidden">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-header">
+      <h2 id="modal-title">Add Event</h2>
+      <button class="btn-ghost" id="modal-close-btn" style="width:28px;height:28px;padding:0;justify-content:center">✕</button>
+    </div>
+
+    <div class="modal-body" id="modal-body">
+      <!-- Title -->
+      <div class="form-field">
+        <label for="f-title">Event Name</label>
+        <input id="f-title" type="text" placeholder="e.g. Morning Power On" autocomplete="off">
+      </div>
+
+      <!-- Schedule type -->
+      <div class="form-field">
+        <label for="f-type">Repeat</label>
+        <select id="f-type">
+          <option value="once">One-time</option>
+          <option value="daily">Every day</option>
+          <option value="weekdays">Weekdays (Mon – Fri)</option>
+          <option value="weekly">Custom days…</option>
+        </select>
+      </div>
+
+      <!-- One-time date -->
+      <div class="form-field" id="date-field">
+        <label for="f-date">Date</label>
+        <input id="f-date" type="date">
+      </div>
+
+      <!-- Day-of-week grid (custom days) -->
+      <div class="form-field hidden" id="days-field">
+        <label>Days of week</label>
+        <div class="day-grid">
+          <button type="button" class="day-btn" data-day="1">Mon</button>
+          <button type="button" class="day-btn" data-day="2">Tue</button>
+          <button type="button" class="day-btn" data-day="3">Wed</button>
+          <button type="button" class="day-btn" data-day="4">Thu</button>
+          <button type="button" class="day-btn" data-day="5">Fri</button>
+          <button type="button" class="day-btn" data-day="6">Sat</button>
+          <button type="button" class="day-btn" data-day="0">Sun</button>
+        </div>
+      </div>
+
+      <!-- Time -->
+      <div class="form-field">
+        <label for="f-time">Time (24 h)</label>
+        <input id="f-time" type="time">
+      </div>
+
+      <!-- Chataigne section -->
+      <div class="form-section-label">
+        Chataigne Action
+        <button type="button" id="refresh-presets-btn" class="btn-ghost"
+          title="Re-fetch action presets from Chataigne"
+          style="float:right;height:22px;padding:0 8px;font-size:9px;letter-spacing:.1em">↻ REFRESH</button>
+      </div>
+
+      <div class="form-field">
+        <label for="f-preset">Action</label>
+        <select id="f-preset">
+          <option value="">— Custom (advanced) —</option>
+        </select>
+        <div id="preset-hint" class="preset-hint">
+          No actions discovered. Add trigger buttons to a Chataigne dashboard
+          (passworded dashboards are skipped), then click <em>↻ REFRESH</em>.
+        </div>
+      </div>
+
+      <!-- Advanced: raw control address (collapsed by default to keep the form
+           friendly for clients; technicians can expand when needed) -->
+      <details class="advanced-block" id="advanced-block">
+        <summary>Advanced — control address</summary>
+        <div class="form-field" style="margin-top:8px">
+          <input id="f-address" type="text"
+            placeholder="/states/portal/processors/portalPowerOn/trigger">
+        </div>
+      </details>
+
+      <div class="form-row">
+        <div class="form-field">
+          <label for="f-value-type">Value Type</label>
+          <select id="f-value-type">
+            <option value="trigger">Trigger (true)</option>
+            <option value="true">Boolean true</option>
+            <option value="false">Boolean false</option>
+            <option value="string">String…</option>
+            <option value="number">Number…</option>
+          </select>
+        </div>
+        <div class="form-field" id="custom-val-field" style="display:none">
+          <label for="f-custom-val">Value</label>
+          <input id="f-custom-val" type="text" placeholder="">
+        </div>
+      </div>
+
+      <!-- Appearance section -->
+      <div class="form-section-label">Appearance</div>
+
+      <div class="form-field">
+        <label>Colour</label>
+        <div class="color-grid" id="color-grid">
+          <button type="button" class="color-swatch" data-color="#3aaa7a" style="background:#3aaa7a"></button>
+          <button type="button" class="color-swatch" data-color="#4a8adf" style="background:#4a8adf"></button>
+          <button type="button" class="color-swatch" data-color="#7a5adf" style="background:#7a5adf"></button>
+          <button type="button" class="color-swatch" data-color="#e8a040" style="background:#e8a040"></button>
+          <button type="button" class="color-swatch" data-color="#e85050" style="background:#e85050"></button>
+          <button type="button" class="color-swatch" data-color="#e84a9a" style="background:#e84a9a"></button>
+          <button type="button" class="color-swatch" data-color="#40c8e8" style="background:#40c8e8"></button>
+          <button type="button" class="color-swatch" data-color="#888888" style="background:#888888"></button>
+        </div>
+      </div>
+
+      <div class="toggle-row">
+        <input id="f-enabled" type="checkbox" checked>
+        <label for="f-enabled">Event enabled (will fire at scheduled time)</label>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button id="delete-btn" class="btn-danger hidden">Delete Event</button>
+      <div class="modal-footer-right">
+        <button id="cancel-btn" class="btn-ghost">Cancel</button>
+        <button id="save-btn" class="btn-primary">Save Event</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast notification -->
+<div id="fire-toast"></div>
+
+<script>
+'use strict';
+
+/* Brand theming — applied to <html> before anything else paints. */
+{
+  const brand = new URLSearchParams(location.search).get('brand') || 'pa';
+  document.documentElement.setAttribute('data-brand', brand);
+  document.title = (brand === 'modon' ? 'REH' : 'PA') + ' Scheduler';
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   Configuration
+════════════════════════════════════════════════════════════════════════════ */
+const WS_PORT       = 9999;
+const STORAGE_KEY   = 'pa-scheduler-v1';
+const CHECK_INTERVAL = 10_000;  // ms — scheduler tick
+const LOG_MAX        = 50;
+
+/* ════════════════════════════════════════════════════════════════════════════
+   State
+════════════════════════════════════════════════════════════════════════════ */
+let events      = loadEvents();
+let firedLog    = [];
+let calendar    = null;
+let ws          = null;
+let wsState     = 'disconnected'; // 'connecting' | 'connected' | 'disconnected'
+let editingId   = null;
+let selectedColor = '#3aaa7a';
+let selectedDays  = new Set();
+let logOpen     = false;
+/**
+ * Action presets discovered from Chataigne's `/data` endpoint.
+ *
+ * Shape: [{ groupName: 'new Enum Parameter', options: [{label, value}, …] }, …]
+ * `value` is the trigger path (or whatever the enum's value is — we don't assume
+ * it ends in /trigger; we just send the value verbatim with `true`).
+ */
+let presetGroups = [];
+
+/* ════════════════════════════════════════════════════════════════════════════
+   Persistence
+════════════════════════════════════════════════════════════════════════════ */
+function loadEvents() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); }
+  catch { return []; }
+}
+function saveEvents() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(events));
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   UUID
+════════════════════════════════════════════════════════════════════════════ */
+function uid() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   WebSocket — Chataigne connection
+════════════════════════════════════════════════════════════════════════════ */
+function connect() {
+  const url = `ws://${location.hostname}:${WS_PORT}`;
+  setWsState('connecting');
+
+  try { ws = new WebSocket(url); }
+  catch { setWsState('disconnected'); setTimeout(connect, 5000); return; }
+
+  ws.onopen    = ()  => { setWsState('connected'); fetchPresets(); };
+  ws.onclose   = ()  => { setWsState('disconnected'); setTimeout(connect, 5000); };
+  ws.onerror   = ()  => ws.close();
+  ws.onmessage = (e) => { /* incoming feedback — ignored for now */ };
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   Action presets — discover enum variables exposed via Chataigne dashboards
+
+   Convention: the user creates an enum custom variable whose options are laid
+   out as `friendly name → control address`, then places a DashboardParameterItem
+   linked to that variable on any dashboard. The /data HTTP endpoint exposes
+   that enum's `enumOptions` map, which we surface as a Preset dropdown.
+════════════════════════════════════════════════════════════════════════════ */
+async function fetchPresets() {
+  try {
+    const res = await fetch('/data');
+    if (!res.ok) throw new Error(`/data returned ${res.status}`);
+    const data = await res.json();
+    presetGroups = extractPresetsFromData(data);
+    renderPresetDropdown();
+  } catch (err) {
+    console.warn('Could not fetch presets:', err);
+    presetGroups = [];
+    renderPresetDropdown();
+  }
+}
+
+/**
+ * Walk every dashboard → every item; collect enum-typed parameter items.
+ * De-duplicates by enum controlAddress (the same enum exposed on multiple
+ * dashboards shows up once).
+ */
+function extractPresetsFromData(data) {
+  // Surfaces every DashboardTriggerItem in the project as a preset, grouped
+  // by parent dashboard.  Dashboards with a password set are SKIPPED — the
+  // assumption is that passworded dashboards (e.g. Maintenance) hold admin
+  // actions that shouldn't be exposed to the calendar UI.
+  //
+  // Returned shape: [{ groupName, options: [{label, value}] }, …]
+  const groups    = [];
+  const seenAddrs = new Set();
+  const dashes    = data?.items || [];
+
+  for (const dash of dashes) {
+    // Skip passworded dashboards (admin / hidden surfaces)
+    if (dash.password) continue;
+
+    const triggerOptions = [];
+    for (const item of (dash.items || [])) {
+      if (item.type !== 'Trigger') continue;
+      const addr = item.controlAddress;
+      if (!addr || seenAddrs.has(addr)) continue;
+
+      const label =
+        (item.customTextEnabled !== false && item.customText) ||
+        item.label ||
+        item.name ||
+        addr;
+
+      seenAddrs.add(addr);
+      triggerOptions.push({ label: String(label), value: String(addr) });
+    }
+
+    if (triggerOptions.length > 0) {
+      groups.push({
+        groupName: dash.name || dash.id || 'Dashboard',
+        options:   triggerOptions,
+      });
+    }
+  }
+
+  return groups;
+}
+
+/** Re-build the <select id="f-preset"> options from `presetGroups`. */
+function renderPresetDropdown() {
+  const sel  = document.getElementById('f-preset');
+  const hint = document.getElementById('preset-hint');
+  if (!sel) return;
+
+  const previousValue = sel.value;
+  // Clear (keep the first "Custom" option)
+  sel.innerHTML = '<option value="">— Custom (enter address below) —</option>';
+
+  if (presetGroups.length === 0) {
+    hint.classList.remove('hidden');
+    return;
+  }
+  hint.classList.add('hidden');
+
+  for (const grp of presetGroups) {
+    const og = document.createElement('optgroup');
+    og.label = grp.groupName;
+    for (const opt of grp.options) {
+      const o = document.createElement('option');
+      o.value       = opt.value;          // the actual control address sent
+      o.textContent = opt.label;          // friendly name shown in the UI
+      og.appendChild(o);
+    }
+    sel.appendChild(og);
+  }
+
+  // Restore prior selection if it still exists
+  if (previousValue) sel.value = previousValue;
+}
+
+/** Find the matching preset for a given control address (used when editing). */
+function findPresetForAddress(addr) {
+  if (!addr) return '';
+  for (const grp of presetGroups) {
+    if (grp.options.some(o => o.value === addr)) return addr;
+  }
+  return '';
+}
+
+function sendToChataigne(address, value) {
+  if (ws?.readyState !== WebSocket.OPEN) return false;
+  ws.send(JSON.stringify({ controlAddress: address, value }));
+  return true;
+}
+
+function setWsState(state) {
+  wsState = state;
+  const dot   = document.getElementById('ws-dot');
+  const label = document.getElementById('ws-label');
+  dot.className   = `ws-dot ${state}`;
+  label.textContent = { connecting: 'Connecting…', connected: 'Chataigne', disconnected: 'Disconnected' }[state];
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   Scheduler — fires events at the right time
+════════════════════════════════════════════════════════════════════════════ */
+function startScheduler() {
+  checkEvents();
+  setInterval(checkEvents, CHECK_INTERVAL);
+  setInterval(updateNextBadge, 15_000);
+  updateNextBadge();
+}
+
+function nowKey() {
+  const n = new Date();
+  return `${n.getFullYear()}-${pad(n.getMonth()+1)}-${pad(n.getDate())}T${pad(n.getHours())}:${pad(n.getMinutes())}`;
+}
+
+function pad(n) { return String(n).padStart(2,'0'); }
+
+function eventShouldFireNow(ev) {
+  if (!ev.enabled) return false;
+  const now = new Date();
+  const hhmm = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  if (ev.time !== hhmm) return false;
+
+  if (ev.type === 'once') {
+    const today = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;
+    return ev.date === today;
+  }
+  const dow = now.getDay();
+  if (ev.type === 'daily')    return true;
+  if (ev.type === 'weekdays') return dow >= 1 && dow <= 5;
+  if (ev.type === 'weekly')   return (ev.daysOfWeek || []).includes(dow);
+  return false;
+}
+
+function checkEvents() {
+  const key = nowKey();
+  events.forEach(ev => {
+    if (!eventShouldFireNow(ev)) return;
+    if (ev.lastFiredKey === key)  return;  // already fired this minute
+    ev.lastFiredKey = key;
+    saveEvents();
+    fireEvent(ev);
+  });
+}
+
+function fireEvent(ev) {
+  const value = resolveValue(ev);
+  const ok    = sendToChataigne(ev.address, value);
+  logFire(ev, ok);
+  showToast(`${ev.title} — fired`);
+}
+
+function resolveValue(ev) {
+  if (ev.valueType === 'trigger' || ev.valueType === 'true') return true;
+  if (ev.valueType === 'false')  return false;
+  if (ev.valueType === 'number') return Number(ev.customVal);
+  return ev.customVal ?? '';  // string
+}
+
+/** Update "Next: …" badge in header */
+function updateNextBadge() {
+  const badge = document.getElementById('next-badge');
+  const label = document.getElementById('next-label');
+  const upcoming = getNextEvent();
+  if (!upcoming) { badge.classList.add('hidden'); return; }
+  badge.classList.remove('hidden');
+  label.textContent = `${upcoming.title} @ ${upcoming.time}`;
+}
+
+function getNextEvent() {
+  const now = new Date();
+  const todayDow = now.getDay();
+  const currentMins = now.getHours() * 60 + now.getMinutes();
+
+  let best = null, bestDelta = Infinity;
+
+  events.forEach(ev => {
+    if (!ev.enabled || !ev.address) return;
+    const [hh, mm] = (ev.time || '00:00').split(':').map(Number);
+    const evMins = hh * 60 + mm;
+
+    if (ev.type === 'once') {
+      const evDate = new Date(`${ev.date}T${ev.time}`);
+      const delta  = evDate - now;
+      if (delta > 0 && delta < bestDelta) { bestDelta = delta; best = ev; }
+    } else {
+      // Find nearest future occurrence
+      const daysMap = ev.type === 'daily' ? [0,1,2,3,4,5,6]
+                    : ev.type === 'weekdays' ? [1,2,3,4,5]
+                    : (ev.daysOfWeek || []);
+      for (let d = 0; d <= 7; d++) {
+        const checkDow = (todayDow + d) % 7;
+        if (!daysMap.includes(checkDow)) continue;
+        const minsUntil = (d === 0 && evMins > currentMins) ? evMins - currentMins
+                        : d > 0 ? d * 1440 + evMins - currentMins
+                        : null;
+        if (minsUntil !== null && minsUntil < bestDelta / 60000) {
+          bestDelta = minsUntil * 60000; best = ev;
+        }
+      }
+    }
+  });
+  return best;
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   Event log
+════════════════════════════════════════════════════════════════════════════ */
+function logFire(ev, ok) {
+  const entry = { title: ev.title, address: ev.address, time: new Date().toLocaleTimeString(), ok };
+  firedLog.unshift(entry);
+  if (firedLog.length > LOG_MAX) firedLog.pop();
+  renderLog();
+}
+
+function renderLog() {
+  const ul = document.getElementById('log-list');
+  ul.innerHTML = firedLog.map(e => `
+    <li class="log-entry">
+      <div class="log-entry-title">${esc(e.title)}</div>
+      <div class="log-entry-meta">
+        <span style="font-size:9px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:140px">${esc(e.address)}</span>
+        <span>${esc(e.time)}&nbsp;<span class="log-entry-status ${e.ok?'':'err'}">${e.ok?'✓ sent':'✗ offline'}</span></span>
+      </div>
+    </li>
+  `).join('');
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   Toast
+════════════════════════════════════════════════════════════════════════════ */
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('fire-toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   FullCalendar — convert our events → FC event objects
+════════════════════════════════════════════════════════════════════════════ */
+function toFcEvent(ev) {
+  const base = {
+    id:        ev.id,
+    title:     ev.title,
+    color:     ev.color || '#3aaa7a',
+    textColor: '#fff',
+    classNames: ev.enabled ? [] : ['fc-event-disabled'],
+    extendedProps: { pa: ev },
+  };
+
+  if (ev.type === 'once') {
+    const start = `${ev.date}T${ev.time}:00`;
+    // Show a 30-min block
+    const [h, m] = ev.time.split(':').map(Number);
+    const end = `${ev.date}T${pad(h + (m >= 30 ? 1 : 0))}:${pad((m + 30) % 60)}:00`;
+    return { ...base, start, end };
+  }
+
+  const daysOfWeek =
+    ev.type === 'daily'    ? [0,1,2,3,4,5,6] :
+    ev.type === 'weekdays' ? [1,2,3,4,5]      :
+    (ev.daysOfWeek || []);
+
+  return {
+    ...base,
+    daysOfWeek,
+    startTime: `${ev.time}:00`,
+    endTime:   (() => {
+      const [h, m] = ev.time.split(':').map(Number);
+      return `${pad(h + (m >= 30 ? 1 : 0))}:${pad((m + 30) % 60)}:00`;
+    })(),
+  };
+}
+
+function refreshCalendar() {
+  if (!calendar) return;
+  calendar.removeAllEvents();
+  events.forEach(ev => calendar.addEvent(toFcEvent(ev)));
+  updateNextBadge();
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   Modal — open / close
+════════════════════════════════════════════════════════════════════════════ */
+function openModal(ev = null, prefillDate = null) {
+  editingId = ev ? ev.id : null;
+  const modal = document.getElementById('modal');
+  const title = document.getElementById('modal-title');
+  const deleteBtn = document.getElementById('delete-btn');
+
+  title.textContent = ev ? 'Edit Event' : 'Add Event';
+  deleteBtn.classList.toggle('hidden', !ev);
+
+  // Populate fields
+  document.getElementById('f-title').value = ev?.title || '';
+  document.getElementById('f-type').value  = ev?.type  || 'once';
+  document.getElementById('f-time').value  = ev?.time  || '09:00';
+  document.getElementById('f-address').value    = ev?.address    || '';
+  document.getElementById('f-value-type').value = ev?.valueType  || 'trigger';
+  document.getElementById('f-custom-val').value = ev?.customVal  || '';
+  document.getElementById('f-enabled').checked  = ev ? ev.enabled : true;
+
+  // Pre-select the matching preset (if the saved address matches one)
+  const matchedPreset = findPresetForAddress(ev?.address);
+  document.getElementById('f-preset').value = matchedPreset;
+
+  // Auto-expand the Advanced block if the address doesn't match a preset
+  // (so the technician/editor can see what's actually configured)
+  const adv = document.getElementById('advanced-block');
+  adv.open = !!(ev?.address && !matchedPreset);
+
+  // Date
+  if (ev?.date) document.getElementById('f-date').value = ev.date;
+  else if (prefillDate) document.getElementById('f-date').value = prefillDate;
+  else document.getElementById('f-date').value = new Date().toISOString().slice(0, 10);
+
+  // Days
+  selectedDays = new Set(ev?.daysOfWeek || []);
+  document.querySelectorAll('.day-btn').forEach(btn => {
+    btn.classList.toggle('active', selectedDays.has(Number(btn.dataset.day)));
+  });
+
+  // Color
+  selectedColor = ev?.color || '#3aaa7a';
+  document.querySelectorAll('.color-swatch').forEach(sw => {
+    sw.classList.toggle('active', sw.dataset.color === selectedColor);
+  });
+
+  // Sync field visibility
+  syncTypeFields();
+  syncValueFields();
+
+  modal.classList.remove('hidden');
+  document.getElementById('f-title').focus();
+}
+
+function closeModal() {
+  document.getElementById('modal').classList.add('hidden');
+  editingId = null;
+}
+
+function syncTypeFields() {
+  const type = document.getElementById('f-type').value;
+  document.getElementById('date-field').style.display  = type === 'once'   ? '' : 'none';
+  document.getElementById('days-field').classList.toggle('hidden', type !== 'weekly');
+}
+
+function syncValueFields() {
+  const vt = document.getElementById('f-value-type').value;
+  document.getElementById('custom-val-field').style.display =
+    (vt === 'string' || vt === 'number') ? '' : 'none';
+  document.getElementById('f-custom-val').placeholder = vt === 'number' ? '0' : 'value…';
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   Save / Delete
+════════════════════════════════════════════════════════════════════════════ */
+function saveEvent() {
+  const title = document.getElementById('f-title').value.trim();
+  if (!title) { document.getElementById('f-title').focus(); return; }
+
+  const type    = document.getElementById('f-type').value;
+  const time    = document.getElementById('f-time').value || '09:00';
+  const address = document.getElementById('f-address').value.trim();
+  const vt      = document.getElementById('f-value-type').value;
+
+  const ev = {
+    id:           editingId || uid(),
+    title,
+    type,
+    time,
+    date:         document.getElementById('f-date').value,
+    daysOfWeek:   [...selectedDays],
+    address,
+    valueType:    vt,
+    customVal:    document.getElementById('f-custom-val').value,
+    color:        selectedColor,
+    enabled:      document.getElementById('f-enabled').checked,
+    lastFiredKey: null,
+  };
+
+  if (editingId) {
+    const idx = events.findIndex(e => e.id === editingId);
+    if (idx !== -1) events[idx] = ev;
+  } else {
+    events.push(ev);
+  }
+
+  saveEvents();
+  refreshCalendar();
+  closeModal();
+  updateNextBadge();
+}
+
+function deleteEvent() {
+  if (!editingId) return;
+  if (!confirm('Delete this event?')) return;
+  events = events.filter(e => e.id !== editingId);
+  saveEvents();
+  refreshCalendar();
+  closeModal();
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   Log panel toggle
+════════════════════════════════════════════════════════════════════════════ */
+function toggleLog() {
+  logOpen = !logOpen;
+  document.getElementById('log-panel').classList.toggle('collapsed', !logOpen);
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   Init
+════════════════════════════════════════════════════════════════════════════ */
+document.addEventListener('DOMContentLoaded', () => {
+
+  /* ── FullCalendar ── */
+  calendar = new FullCalendar.Calendar(document.getElementById('calendar'), {
+    initialView:     'timeGridWeek',
+    firstDay:        1,           // Monday
+    nowIndicator:    true,
+    slotMinTime:     '06:00:00',
+    slotMaxTime:     '24:00:00',
+    allDaySlot:      false,
+    slotDuration:    '00:30:00',
+    height:          '100%',
+    headerToolbar: {
+      left:   'prev,next today',
+      center: 'title',
+      right:  'dayGridMonth,timeGridWeek,timeGridDay,listWeek',
+    },
+    buttonText: {
+      today: 'Today', month: 'Month', week: 'Week', day: 'Day', list: 'List',
+    },
+    eventTimeFormat:  { hour: '2-digit', minute: '2-digit', hour12: false },
+    slotLabelFormat:  { hour: '2-digit', minute: '2-digit', hour12: false },
+
+    // Clicking an empty slot → add event
+    dateClick(info) {
+      const dateStr = info.dateStr.slice(0, 10);
+      const timeStr = info.dateStr.slice(11, 16) || '09:00';
+      openModal(null, dateStr);
+      document.getElementById('f-time').value = timeStr;
+      document.getElementById('f-type').value = 'once';
+      syncTypeFields();
+    },
+
+    // Clicking an event → edit
+    eventClick(info) {
+      const ev = info.event.extendedProps?.pa;
+      if (ev) openModal(ev);
+    },
+
+    // Right-click → fire immediately (for testing)
+    eventDidMount(info) {
+      info.el.title = 'Click to edit · Right-click to test-fire now';
+      info.el.addEventListener('contextmenu', e => {
+        e.preventDefault();
+        const ev = info.event.extendedProps?.pa;
+        if (ev) { fireEvent(ev); }
+      });
+    },
+  });
+
+  calendar.render();
+  refreshCalendar();
+
+  /* ── Header buttons ── */
+  document.getElementById('add-btn').onclick     = () => openModal();
+  document.getElementById('log-toggle-btn').onclick = toggleLog;
+  document.getElementById('log-close-btn').onclick  = toggleLog;
+
+  /* ── Modal buttons ── */
+  document.getElementById('modal-close-btn').onclick = closeModal;
+  document.getElementById('cancel-btn').onclick      = closeModal;
+  document.getElementById('save-btn').onclick        = saveEvent;
+  document.getElementById('delete-btn').onclick      = deleteEvent;
+
+  /* Close modal on overlay click */
+  document.getElementById('modal').addEventListener('click', e => {
+    if (e.target.id === 'modal') closeModal();
+  });
+
+  /* Type change → show/hide date & days */
+  document.getElementById('f-type').addEventListener('change', syncTypeFields);
+
+  /* Value type change → show/hide custom value field */
+  document.getElementById('f-value-type').addEventListener('change', syncValueFields);
+
+  /* Preset dropdown → fill the address field + default to Trigger value-type */
+  document.getElementById('f-preset').addEventListener('change', e => {
+    const v = e.target.value;
+    if (!v) {
+      // User picked "Custom" — surface the address input so they can type
+      document.getElementById('advanced-block').open = true;
+      document.getElementById('f-address').focus();
+      return;
+    }
+    document.getElementById('f-address').value    = v;
+    document.getElementById('f-value-type').value = 'trigger';
+    document.getElementById('advanced-block').open = false;  // hide; preset implies it
+    syncValueFields();
+  });
+
+  /* Refresh button — re-fetch presets without reloading */
+  document.getElementById('refresh-presets-btn').addEventListener('click', () => {
+    fetchPresets();
+  });
+
+  /* Day-of-week toggles */
+  document.querySelectorAll('.day-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const d = Number(btn.dataset.day);
+      if (selectedDays.has(d)) { selectedDays.delete(d); btn.classList.remove('active'); }
+      else                     { selectedDays.add(d);    btn.classList.add('active');    }
+    });
+  });
+
+  /* Color swatches */
+  document.querySelectorAll('.color-swatch').forEach(sw => {
+    sw.addEventListener('click', () => {
+      document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('active'));
+      sw.classList.add('active');
+      selectedColor = sw.dataset.color;
+    });
+  });
+
+  /* Keyboard: Escape closes modal */
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeModal();
+  });
+
+  /* ── Collapse log by default ── */
+  document.getElementById('log-panel').classList.add('collapsed');
+
+  /* ── Start services ── */
+  connect();
+  startScheduler();
+});
+</script>
+</body>
+</html>

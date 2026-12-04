@@ -1,0 +1,72 @@
+/* PA Brand — Dark
+   Source: Pixel Artworks Brand Guidelines
+   Fonts: GRTSK Tera / GRTSK Regular (Atipo) + FK Grotesk Mono (Florian Karsten)
+
+   This is the default theme — applied to :root so unset `data-brand` lands here.
+   To make PA explicit, use `?brand=pa`. */
+
+@font-face {
+  font-family: 'Grtsk Tera';
+  src: url('/fonts/GrtskTera-Regular.woff2') format('woff2');
+  font-weight: 400; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: 'Grtsk Tera';
+  src: url('/fonts/GrtskTera-Medium.woff2') format('woff2');
+  font-weight: 500; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: 'Grtsk';
+  src: url('/fonts/Grtsk-Regular.woff2') format('woff2');
+  font-weight: 400; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: 'FK Grotesk Mono';
+  src: url('/fonts/FKGroteskMono-Medium.woff2') format('woff2');
+  font-weight: 400 500; font-style: normal; font-display: swap;
+}
+
+:root,
+:root[data-brand="pa"] {
+  /* Colours — dark */
+  --color-bg:          #070707;
+  --color-surface:     #0d0d0d;
+  --color-surface-2:   #141414;
+  --color-text:        #eaeae0;
+  --color-border:      rgba(234, 234, 224, 0.25);
+  --color-muted:       rgba(234, 234, 224, 0.35);
+  --color-overlay:     rgba(234, 234, 224, 0.06);
+
+  /* Control states */
+  --color-on:          #eaeae0;
+  --color-on-text:     #070707;
+  --color-off:         transparent;
+  --color-off-text:    #eaeae0;
+  --color-triggered:   #eaeae0;
+
+  /* Slider */
+  --color-track:       rgba(234, 234, 224, 0.15);
+  --color-fill:        #eaeae0;
+  --color-thumb:       #eaeae0;
+
+  /* Status */
+  --color-connected:   #eaeae0;
+  --color-disconnected:rgba(234, 234, 224, 0.3);
+
+  /* Typography */
+  --font-heading:      'Grtsk Tera', 'Arial Narrow', Arial, sans-serif;
+  --font-body:         'Grtsk', Arial, sans-serif;
+  --font-mono:         'FK Grotesk Mono', 'Courier New', monospace;
+
+  /* Headline / button tracking (PA: subtle) */
+  --tracking-button:   0.04em;
+  --tracking-display:  0.04em;
+
+  /* Corner radius (PA: sharp) */
+  --radius-sm:         0;
+  --radius-md:         0;
+  --radius-pill:       0;
+
+  /* Brand name shown in chrome (scheduler title, splash) */
+  --brand-name:        'PA';
+}

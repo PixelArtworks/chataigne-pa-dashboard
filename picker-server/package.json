@@ -1,0 +1,32 @@
+{
+  "name": "pa-picker-server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local sidecar for the PA Picker — lists files and serves thumbnails for the browser-side picker.html.",
+  "main": "server.js",
+  "bin": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "build": "node build.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "ffmpeg-static": "^5.2.0",
+    "ffprobe-static": "^3.1.0"
+  },
+  "pkg": {
+    "targets": [
+      "node18-win-x64"
+    ],
+    "outputPath": "dist",
+    "scripts": [
+      "server.js"
+    ]
+  },
+  "devDependencies": {
+    "pkg": "^5.8.1",
+    "png-to-ico": "^3.0.1",
+    "sharp": "^0.34.5"
+  }
+}

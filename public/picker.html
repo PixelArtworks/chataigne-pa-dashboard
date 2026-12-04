@@ -1,0 +1,1854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PA Picker</title>
+  <style>
+    /* ── PA brand fonts ─────────────────────────────────────────────────────── */
+    @font-face {
+      font-family: 'Grtsk Tera';
+      src: url('/fonts/GrtskTera-Regular.woff2') format('woff2');
+      font-weight: 400; font-style: normal; font-display: swap;
+    }
+    @font-face {
+      font-family: 'Grtsk Tera';
+      src: url('/fonts/GrtskTera-Medium.woff2') format('woff2');
+      font-weight: 500; font-style: normal; font-display: swap;
+    }
+    @font-face {
+      font-family: 'Grtsk';
+      src: url('/fonts/Grtsk-Regular.woff2') format('woff2');
+      font-weight: 400; font-style: normal; font-display: swap;
+    }
+    @font-face {
+      font-family: 'FK Grotesk Mono';
+      src: url('/fonts/FKGroteskMono-Medium.woff2') format('woff2');
+      font-weight: 400 500; font-style: normal; font-display: swap;
+    }
+
+    /* ── Design tokens (matched to PA brand, mirrors scheduler.html) ────────── */
+    :root {
+      --bg:        #070707;
+      --surface:   #0d0d0d;
+      --surface-2: #141414;
+      --surface-3: #1a1a1a;
+
+      --border:    rgba(234, 234, 224, 0.18);
+      --border-2:  rgba(234, 234, 224, 0.10);
+      --text:      #eaeae0;
+      --muted:     rgba(234, 234, 224, 0.45);
+      --muted-2:   rgba(234, 234, 224, 0.30);
+
+      --accent:    #eaeae0;
+      --accent-text: #070707;
+      --signal-go: #b8d8c4;
+      --danger:    #e07070;
+      --warn:      #d8a868;
+
+      --radius:    2px;
+
+      --font-heading: 'Grtsk Tera', 'Arial Narrow', Arial, sans-serif;
+      --font-body:    'Grtsk', Arial, sans-serif;
+      --font-mono:    'FK Grotesk Mono', 'Courier New', monospace;
+    }
+
+    /* ── Reset & base ───────────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%; height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      font-size: 13px;
+      line-height: 1.5;
+      overflow: hidden;
+    }
+
+    button {
+      cursor: pointer;
+      font: inherit;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      color: var(--text);
+      padding: 0 12px;
+      height: 32px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 120ms, border-color 120ms, color 120ms;
+      white-space: nowrap;
+    }
+    button:hover:not(:disabled) { background: var(--surface-2); border-color: var(--muted); }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+      font-family: var(--font-mono);
+      font-weight: 500;
+      letter-spacing: 0.10em;
+      text-transform: uppercase;
+      font-size: 10px;
+      height: 36px;
+      padding: 0 18px;
+    }
+    .btn-primary:hover:not(:disabled) { opacity: 0.85; background: var(--accent); }
+    .btn-primary:disabled { background: var(--surface-2); color: var(--muted); border-color: var(--border); }
+
+    .btn-ghost {
+      background: transparent;
+      border-color: transparent;
+      color: var(--muted);
+    }
+    .btn-ghost:hover { color: var(--text); background: var(--surface-2); }
+
+    .btn-mono {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.10em;
+      text-transform: uppercase;
+    }
+
+    select {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      font: inherit;
+      padding: 7px 10px;
+      outline: none;
+      transition: border-color 120ms;
+      cursor: pointer;
+      appearance: none;
+      background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+                        linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+      background-position: calc(100% - 14px) 50%, calc(100% - 9px) 50%;
+      background-size: 5px 5px;
+      background-repeat: no-repeat;
+      padding-right: 28px;
+    }
+    select:focus { border-color: var(--muted); }
+
+    .hidden { display: none !important; }
+
+    /* ── App shell ──────────────────────────────────────────────────────────── */
+    #app {
+      display: flex;
+      flex-direction: column;
+      width: 100%; height: 100%;
+      overflow: hidden;
+    }
+
+    /* ── Header ─────────────────────────────────────────────────────────────── */
+    .app-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      height: 52px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      gap: 12px;
+      background: var(--surface);
+    }
+
+    .app-logo {
+      font-family: var(--font-heading);
+      font-size: 17px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      color: var(--text);
+      text-transform: uppercase;
+    }
+
+    .header-left, .header-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .ws-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--muted);
+      flex-shrink: 0;
+      transition: background 300ms;
+    }
+    .ws-dot.connected   { background: var(--signal-go); box-shadow: 0 0 6px var(--signal-go); }
+    .ws-dot.connecting  { background: var(--warn); }
+    .ws-dot.disconnected{ background: var(--danger); }
+
+    .ws-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    /* ── Folder selector (in header) ────────────────────────────────────────── */
+    .folder-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-left: 18px;
+    }
+    .folder-select {
+      min-width: 180px;
+      height: 30px;
+      padding-top: 4px;
+      padding-bottom: 4px;
+    }
+    .folder-count-badge {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+      padding: 2px 8px;
+      border: 1px solid var(--border-2);
+      border-radius: var(--radius);
+    }
+    .folder-count-badge:empty { display: none; }
+
+    /* ── Body / grid ────────────────────────────────────────────────────────── */
+    .app-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px 16px 100px;
+    }
+    .app-body::-webkit-scrollbar { width: 6px; }
+    .app-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 14px;
+    }
+
+    /* ── Card ───────────────────────────────────────────────────────────────── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      cursor: pointer;
+      transition: border-color 120ms, transform 120ms;
+      display: flex;
+      flex-direction: column;
+    }
+    .card:hover { border-color: var(--muted-2); }
+    .card.selected {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    .thumb {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-heading);
+      font-size: 30px;
+      font-weight: 500;
+      color: rgba(255,255,255,0.85);
+      letter-spacing: 0.04em;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.4);
+      overflow: hidden;
+    }
+    .thumb::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(160deg, rgba(255,255,255,0.06), rgba(0,0,0,0.35));
+      pointer-events: none;
+    }
+
+    .thumb-ext {
+      position: absolute;
+      top: 8px; left: 8px;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.85);
+      background: rgba(0,0,0,0.45);
+      padding: 2px 6px;
+      border-radius: var(--radius);
+      backdrop-filter: blur(2px);
+      z-index: 2;
+    }
+
+    .thumb-version {
+      position: absolute;
+      bottom: 8px; right: 8px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      color: var(--accent-text);
+      background: var(--accent);
+      padding: 2px 7px;
+      border-radius: var(--radius);
+      font-weight: 500;
+      z-index: 2;
+    }
+
+    .card-body {
+      padding: 10px 12px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .card-name {
+      font-size: 13px;
+      color: var(--text);
+      font-weight: 500;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .card-meta {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .versions-toggle {
+      align-self: flex-start;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      background: transparent;
+      border: 1px solid var(--border-2);
+      border-radius: var(--radius);
+      padding: 3px 8px;
+      height: auto;
+      cursor: pointer;
+      transition: color 120ms, border-color 120ms;
+    }
+    .versions-toggle:hover { color: var(--text); border-color: var(--muted-2); background: var(--surface-2); }
+    .versions-toggle.open { color: var(--text); border-color: var(--muted-2); }
+
+    .versions-list {
+      list-style: none;
+      margin-top: 2px;
+      padding: 6px 0 0;
+      border-top: 1px dashed var(--border-2);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .versions-list li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 6px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+      border-radius: var(--radius);
+      cursor: pointer;
+    }
+    .versions-list li:hover { background: var(--surface-2); color: var(--text); }
+    .versions-list li.active { color: var(--text); background: var(--surface-2); }
+    .versions-list li .v-tag { color: var(--accent); }
+
+    /* ── Empty state ────────────────────────────────────────────────────────── */
+    .empty {
+      padding: 60px 20px;
+      text-align: center;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    /* ── Footer / action bar ────────────────────────────────────────────────── */
+    .action-bar {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      z-index: 100;
+      backdrop-filter: blur(6px);
+    }
+
+    .selection-summary {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .selection-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .selection-name {
+      font-size: 13px;
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .selection-name.empty-state { color: var(--muted-2); font-style: italic; }
+
+    .selection-version {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--accent);
+      letter-spacing: 0.06em;
+    }
+
+    .layer-select {
+      min-width: 220px;
+    }
+
+    /* ── STATUS popover ─────────────────────────────────────────────────────── */
+    .status-popover { position: relative; }
+    .status-popover > summary {
+      list-style: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+    .status-popover > summary::-webkit-details-marker { display: none; }
+    .status-popover > summary:hover { color: var(--text); border-color: var(--muted-2); }
+    .status-popover[open] > summary { color: var(--text); border-color: var(--muted-2); }
+
+    .status-panel {
+      position: absolute;
+      top: calc(100% + 6px); right: 0;
+      min-width: 220px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 8px;
+      z-index: 500;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      box-shadow: 0 6px 24px rgba(0,0,0,0.5);
+    }
+    .status-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 8px;
+      border-radius: var(--radius);
+    }
+    .status-row-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      flex: 1;
+    }
+    .status-row-value {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text);
+      letter-spacing: 0.06em;
+    }
+
+    /* Aggregated LED tints — set by JS via class swap */
+    #status-led.connected    { background: var(--signal-go); box-shadow: 0 0 6px var(--signal-go); }
+    #status-led.degraded     { background: var(--warn);      box-shadow: 0 0 6px var(--warn); }
+    #status-led.disconnected { background: var(--danger); }
+
+    /* ── Toolbar ────────────────────────────────────────────────────────────── */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      flex-shrink: 0;
+    }
+    .filter-input {
+      flex: 1;
+      max-width: 380px;
+      height: 30px;
+      padding: 4px 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      font: inherit;
+      font-size: 12px;
+      outline: none;
+      transition: border-color 120ms;
+    }
+    .filter-input:focus { border-color: var(--muted); }
+    .filter-input::placeholder { color: var(--muted-2); }
+
+    .toolbar-sep { width: 1px; height: 18px; background: var(--border-2); }
+
+    .toolbar-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .toolbar-select {
+      height: 30px;
+      padding: 4px 26px 4px 10px;
+      min-width: 140px;
+    }
+
+    .toolbar-checkbox {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .toolbar-checkbox input { margin: 0; width: auto; }
+
+    .view-toggle { display: flex; }
+    .view-btn {
+      height: 30px;
+      padding: 0 12px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: color 120ms, background 120ms, border-color 120ms;
+      border-radius: 0;
+    }
+    .view-btn:first-child { border-radius: var(--radius) 0 0 var(--radius); }
+    .view-btn:last-child  { border-radius: 0 var(--radius) var(--radius) 0; border-left-width: 0; }
+    .view-btn:hover { color: var(--text); }
+    .view-btn.active { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+
+    /* ── Details (list) view ────────────────────────────────────────────────── */
+    .details-list {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+    .row {
+      display: grid;
+      grid-template-columns: 80px 1fr 64px 80px 90px 70px 100px;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: border-color 120ms, background 120ms;
+    }
+    .row:hover { border-color: var(--muted-2); background: var(--surface-2); }
+    .row.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+
+    .row-thumb {
+      width: 80px; height: 45px;
+      overflow: hidden;
+      border-radius: 2px;
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--font-heading);
+      font-size: 16px;
+      color: rgba(255,255,255,0.85);
+    }
+    .row-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .row-name {
+      font-size: 13px;
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-family: var(--font-mono);
+    }
+    .row-meta {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+      text-align: right;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .row-version {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      padding: 2px 7px;
+      border-radius: var(--radius);
+      background: var(--accent);
+      color: var(--accent-text);
+      text-align: center;
+      justify-self: start;
+    }
+    .row-version.empty { background: transparent; color: var(--muted-2); }
+
+    .row-versions-list {
+      grid-column: 1 / -1;
+      padding: 6px 12px 4px 92px;
+      border-top: 1px dashed var(--border-2);
+      margin-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .row-versions-list li {
+      list-style: none;
+      display: grid;
+      grid-template-columns: 1fr 64px 80px 70px 100px;
+      gap: 12px;
+      padding: 4px 0;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--muted);
+      cursor: pointer;
+      align-items: center;
+    }
+    .row-versions-list li:hover { color: var(--text); }
+    .row-versions-list li.active { color: var(--text); }
+    .row-versions-list li .v-tag { color: var(--accent); }
+
+    .empty-filter {
+      padding: 40px 20px;
+      text-align: center;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    /* ── Toast ──────────────────────────────────────────────────────────────── */
+    #toast {
+      position: fixed;
+      bottom: 90px; left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--accent);
+      color: var(--accent-text);
+      padding: 10px 20px;
+      border-radius: var(--radius);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      z-index: 600;
+      transition: transform 300ms cubic-bezier(.34,1.56,.64,1), opacity 300ms;
+      opacity: 0;
+      white-space: nowrap;
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ── Header ───────────────────────────────────────────────────────────── -->
+  <header class="app-header">
+    <div class="header-left">
+      <span class="app-logo">PA PICKER</span>
+      <span class="folder-label">Folder</span>
+      <select id="folder-select" class="folder-select"></select>
+      <span id="folder-count" class="folder-count-badge"></span>
+    </div>
+    <div class="header-right">
+      <details id="status-popover" class="status-popover">
+        <summary class="status-summary">
+          <span id="status-led" class="ws-dot disconnected"></span>
+          <span class="ws-label">STATUS</span>
+        </summary>
+        <div class="status-panel">
+          <div class="status-row">
+            <span id="sidecar-dot" class="ws-dot disconnected"></span>
+            <span class="status-row-label">Sidecar</span>
+            <span id="sidecar-label" class="status-row-value">Offline</span>
+          </div>
+          <div class="status-row">
+            <span id="ws-dot" class="ws-dot disconnected"></span>
+            <span class="status-row-label">Chataigne</span>
+            <span id="ws-label" class="status-row-value">Disconnected</span>
+          </div>
+        </div>
+      </details>
+    </div>
+  </header>
+
+  <!-- ── Toolbar ──────────────────────────────────────────────────────────── -->
+  <div class="toolbar">
+    <input type="search" id="filter-input" class="filter-input" placeholder="Filter — type to narrow files…" autocomplete="off">
+    <span class="toolbar-sep"></span>
+    <label class="toolbar-label">Sort</label>
+    <select id="sort-select" class="toolbar-select">
+      <option value="name">Name</option>
+      <option value="modified">Date modified</option>
+      <option value="type">Type</option>
+      <option value="size">Size</option>
+      <option value="duration">Duration</option>
+      <option value="codec">Codec</option>
+    </select>
+    <span class="toolbar-sep"></span>
+    <div class="view-toggle" role="tablist">
+      <button id="view-cards"   class="view-btn active" data-view="cards"  >Cards</button>
+      <button id="view-details" class="view-btn"        data-view="details">Details</button>
+    </div>
+    <span class="toolbar-sep"></span>
+    <label class="toolbar-checkbox">
+      <input type="checkbox" id="show-all-versions"> Show all versions
+    </label>
+  </div>
+
+  <!-- ── Body ─────────────────────────────────────────────────────────────── -->
+  <main class="app-body">
+    <div id="grid" class="grid"></div>
+    <div id="empty" class="empty hidden">No resources in this folder</div>
+  </main>
+
+  <!-- ── Action bar ───────────────────────────────────────────────────────── -->
+  <div class="action-bar">
+    <div class="selection-summary">
+      <span class="selection-label">Selected</span>
+      <span id="sel-name" class="selection-name empty-state">— pick a resource —</span>
+      <span id="sel-version" class="selection-version"></span>
+    </div>
+    <select id="layer-select" class="layer-select">
+      <option value="">— select layer —</option>
+    </select>
+    <button id="assign-btn" class="btn-primary" disabled>ASSIGN</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+'use strict';
+
+/* ════════════════════════════════════════════════════════════════════════════
+   PA Picker — Pixera resource browser prototype
+
+   Reads a static manifest of folders + files (mock stand-in for live Pixera
+   resource data) and lets the user pick a file, choose a layer, and submit.
+   Files matching the strict "<base>_v<digits>" naming convention are grouped
+   so only the latest version shows by default; the rest reveal on demand.
+
+   Submit currently emits a payload preview via toast/console — the
+   Chataigne→Pixera bridge for assignResourceToLayer is a separate decision.
+════════════════════════════════════════════════════════════════════════════ */
+
+const WS_PORT       = 9999;
+const MANIFEST_URL  = './picker-data/manifest.json';
+
+/* Chataigne control addresses the picker writes to on submit.
+   The Chataigne project is expected to define matching custom variables
+   (one string for layer path, one string for resource path, one trigger)
+   and a mapping that fires the chosen media-server module's "assign"
+   command using those variables as inputs.
+
+   Decoupling here means the picker never names a specific media server —
+   swap Pixera for Resolume/HIVE/Disguise by re-pointing one mapping. */
+const ADDR_LAYER_PATH    = '/customVariables/picker/variables/layerPath/layerPath';
+const ADDR_RESOURCE_PATH = '/customVariables/picker/variables/resourcePath/resourcePath';
+const ADDR_ASSIGN        = '/states/picker/processors/assign/trigger';
+
+/* Chataigne enum addresses the picker READS to populate its UI.
+   Both are Enum custom variables placed on any dashboard. enumOptions map
+   `friendly label → value`, where:
+     - folders enum value = folder path key (matches a manifest namePath today;
+       in production with a sidecar this would be the network share path)
+     - layers enum value  = layer path string (e.g. "Timeline 1.Layer 1") */
+const ADDR_FOLDERS_ENUM = '/customVariables/picker/variables/folders/folders';
+const ADDR_LAYERS_ENUM  = '/customVariables/picker/variables/layers/layers';
+
+/* Version pattern — "<base>_v<digits>" or "<base>_V<digits>" at end of stem.
+   Matches Filename_v01, Filename_V1, Hero_v123, Hero_V003.
+   Does NOT match Hero-v01 (hyphen) or Hero_version1 (extra chars). */
+const VERSION_RE = /^(.+)_v(\d+)$/i;
+
+const IMG_EXTS = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'avif']);
+
+/* picker-server (sidecar) base URL — same hostname as the page, fixed port.
+   The sidecar lists real folder contents and serves thumbnails. When it's
+   not running, the picker falls back to the mock manifest. */
+const SIDECAR_BASE = `http://${location.hostname}:8088`;
+
+/* ── State ────────────────────────────────────────────────────────────────── */
+let manifest        = { folders: [] };
+let activeFolderIdx = 0;
+let selection       = null;     // { folderIdx, groupKey, file, version }
+let openVersionsKey = null;     // groupKey whose version list is expanded
+let showAllVersions = false;    // master toggle: show every version as its own card
+let ws              = null;
+let wsState         = 'disconnected';
+
+/* Enums sourced from Chataigne's /data endpoint. Each is [{label, value}, …]
+   or empty when the enum isn't published (in which case we fall back to the
+   manifest for folders, or a mock list for layers). */
+let chataigneFolders = [];
+let chataigneLayers  = [];
+
+/* Sidecar liveness + per-folder file cache populated from /api/files. */
+let sidecarHealth   = null;     // null = probing, false = down, object = up
+const liveFolderFiles = new Map();   // folder namePath → files[]
+
+/* Filter / sort / view */
+let filterText = '';
+let sortBy     = 'name';        // name | modified | type | size | duration | codec
+let viewMode   = 'cards';       // cards | details
+
+/* ════════════════════════════════════════════════════════════════════════════
+   Manifest loading + version grouping
+════════════════════════════════════════════════════════════════════════════ */
+
+async function loadManifest() {
+  try {
+    const res = await fetch(MANIFEST_URL);
+    if (!res.ok) throw new Error(`manifest ${res.status}`);
+    manifest = await res.json();
+  } catch (err) {
+    console.error('Could not load manifest:', err);
+    manifest = { folders: [] };
+  }
+  renderFolderRail();
+  renderGrid();
+}
+
+/**
+ * Split a filename into stem + extension. Lowercase ext for grouping.
+ * "Foo_v01.MOV" → { stem: "Foo_v01", ext: "mov" }
+ * "Foo"         → { stem: "Foo", ext: "" }
+ */
+function splitName(name) {
+  const dot = name.lastIndexOf('.');
+  if (dot <= 0) return { stem: name, ext: '' };
+  return { stem: name.slice(0, dot), ext: name.slice(dot + 1).toLowerCase() };
+}
+
+/**
+ * Group a folder's files by (base name, ext). Files matching VERSION_RE
+ * collapse into a single group with versions sorted high→low; files that
+ * don't match form their own single-version group with version === null.
+ *
+ * Returned shape:
+ *   [{ key, base, ext, latest, versions: [{ n, name, file, isLatest }] }, …]
+ *
+ * `latest` is the highest-version entry (or the only entry, for unversioned).
+ * Groups are ordered by their latest entry's name, case-insensitive.
+ */
+function groupFiles(files) {
+  const map = new Map();   // key → group
+
+  for (const file of files) {
+    const { stem, ext } = splitName(file.name);
+    const m = stem.match(VERSION_RE);
+    const base = m ? m[1] : stem;
+    const n    = m ? parseInt(m[2], 10) : null;
+    const key  = `${base}|${ext}`;
+
+    let g = map.get(key);
+    if (!g) {
+      g = { key, base, ext, versions: [] };
+      map.set(key, g);
+    }
+    g.versions.push({ n, name: file.name, file });
+  }
+
+  const groups = [];
+  for (const g of map.values()) {
+    // Sort: numeric versions descending; nulls (unversioned) sort to top
+    // since they're the only entry in their group anyway.
+    g.versions.sort((a, b) => {
+      if (a.n === null && b.n === null) return a.name.localeCompare(b.name);
+      if (a.n === null) return -1;
+      if (b.n === null) return 1;
+      return b.n - a.n;
+    });
+    g.versions.forEach((v, i) => { v.isLatest = i === 0; });
+    g.latest = g.versions[0];
+    groups.push(g);
+  }
+
+  groups.sort((a, b) => a.base.localeCompare(b.base, undefined, { sensitivity: 'base' }));
+  return groups;
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   Rendering
+════════════════════════════════════════════════════════════════════════════ */
+
+/**
+ * Resolve the list of folders to render in the rail.
+ * When Chataigne publishes a `/picker/folders` enum, that drives the order
+ * and labels — each enum value is matched to a manifest namePath to pull the
+ * file list. Folders configured in Chataigne but missing from the manifest
+ * still render (with empty count) so the user can see the gap.
+ * When the enum is empty, fall back to manifest folders directly.
+ */
+function visibleFolders() {
+  if (chataigneFolders.length === 0) {
+    return manifest.folders.map((f) => ({
+      label:    f.displayName || f.namePath,
+      namePath: f.namePath,
+      files:    f.files,
+    }));
+  }
+  return chataigneFolders.map((opt) => {
+    // Live sidecar data takes precedence; otherwise fall back to a manifest
+    // entry whose namePath matches (useful while sidecar is offline).
+    const live = liveFolderFiles.get(opt.value);
+    if (live) return { label: opt.label, namePath: opt.value, files: live };
+    const match = manifest.folders.find((f) => f.namePath === opt.value);
+    return {
+      label:    opt.label,
+      namePath: opt.value,
+      files:    match ? match.files : [],
+    };
+  });
+}
+
+/** Resolve a file's thumbnail/path field into a fully-qualified URL.
+ *  Sidecar-relative URLs like `/api/thumb?path=…` get prefixed; absolute
+ *  URLs (mock manifest using picsum.photos) pass through unchanged. */
+function resolveAssetUrl(url) {
+  if (!url) return null;
+  if (/^https?:\/\//i.test(url)) return url;
+  if (url.startsWith('/api/'))   return SIDECAR_BASE + url;
+  return url;
+}
+
+function renderFolderRail() {
+  const sel   = document.getElementById('folder-select');
+  const count = document.getElementById('folder-count');
+  const folders = visibleFolders();
+
+  if (activeFolderIdx >= folders.length) activeFolderIdx = 0;
+
+  sel.innerHTML = '';
+  if (folders.length === 0) {
+    const o = document.createElement('option');
+    o.value = ''; o.textContent = '— no folders —';
+    sel.appendChild(o);
+    sel.disabled = true;
+    count.textContent = '';
+    return;
+  }
+  sel.disabled = false;
+
+  folders.forEach((folder, i) => {
+    const o = document.createElement('option');
+    o.value = String(i);
+    o.textContent = folder.label;
+    o.title = folder.namePath;
+    if (i === activeFolderIdx) o.selected = true;
+    sel.appendChild(o);
+  });
+
+  const active = folders[activeFolderIdx];
+  count.textContent = active ? `${active.files.length} files` : '';
+}
+
+function renderGrid() {
+  const grid  = document.getElementById('grid');
+  const empty = document.getElementById('empty');
+  grid.innerHTML = '';
+  grid.className = viewMode === 'details' ? 'details-list' : 'grid';
+
+  const folder = visibleFolders()[activeFolderIdx];
+  if (!folder || folder.files.length === 0) {
+    empty.textContent = folder
+      ? `No resources in ${folder.label}`
+      : 'No folders configured';
+    empty.classList.remove('hidden');
+    return;
+  }
+  empty.classList.add('hidden');
+
+  let groups = groupFiles(folder.files);
+  groups = applyFilter(groups);
+  groups = sortGroups(groups);
+
+  if (groups.length === 0) {
+    const note = document.createElement('div');
+    note.className = 'empty-filter';
+    note.textContent = `No matches for "${filterText}"`;
+    grid.appendChild(note);
+    return;
+  }
+
+  if (showAllVersions) {
+    for (const g of groups) {
+      for (const v of g.versions) {
+        grid.appendChild(buildItem(g, v, /*flat=*/ true));
+      }
+    }
+  } else {
+    for (const g of groups) {
+      grid.appendChild(buildItem(g, g.latest, /*flat=*/ false));
+    }
+  }
+}
+
+/** Dispatcher — switches between card and details renderers based on viewMode. */
+function buildItem(group, displayVersion, flat) {
+  return viewMode === 'details'
+    ? buildRow(group, displayVersion, flat)
+    : buildCard(group, displayVersion, flat);
+}
+
+/* ── Filter ───────────────────────────────────────────────────────────────── */
+
+function applyFilter(groups) {
+  const q = filterText.trim().toLowerCase();
+  if (!q) return groups;
+  return groups.filter((g) => {
+    if (g.base.toLowerCase().includes(q)) return true;
+    for (const v of g.versions) {
+      if (v.name.toLowerCase().includes(q)) return true;
+    }
+    return false;
+  });
+}
+
+/* ── Sort ─────────────────────────────────────────────────────────────────── */
+
+function sortGroups(groups) {
+  const cmpName = (a, b) =>
+    a.base.localeCompare(b.base, undefined, { sensitivity: 'base' });
+
+  const fileOf = (g) => g.latest.file;
+
+  const cmp = {
+    name:     cmpName,
+    modified: (a, b) => (Date.parse(fileOf(b).modified) || 0) - (Date.parse(fileOf(a).modified) || 0),
+    type:     (a, b) => (a.ext || '').localeCompare(b.ext || '') || cmpName(a, b),
+    size:     (a, b) => (fileOf(b).size || 0) - (fileOf(a).size || 0),
+    duration: (a, b) => (fileOf(b).duration || 0) - (fileOf(a).duration || 0),
+    codec:    (a, b) => (fileOf(a).codec || '￿').localeCompare(fileOf(b).codec || '￿') || cmpName(a, b),
+  }[sortBy] || cmpName;
+
+  return groups.slice().sort(cmp);
+}
+
+/**
+ * Build one resource card.
+ * `displayVersion` is which entry the thumbnail/header represents
+ * (latest by default; in flat mode it's the specific version).
+ */
+function buildCard(group, displayVersion, flat) {
+  const folder = visibleFolders()[activeFolderIdx];
+  const card   = document.createElement('article');
+  card.className = 'card';
+
+  const isSelected =
+    selection &&
+    selection.folderIdx === activeFolderIdx &&
+    selection.groupKey === group.key &&
+    selection.file.name === displayVersion.name;
+  if (isSelected) card.classList.add('selected');
+
+  const thumb = document.createElement('div');
+  thumb.className = 'thumb';
+
+  // Thumbnail source — preference order:
+  // 1) explicit `thumbnail` URL on the file (set in manifest)
+  // 2) the file itself, if it's a web-renderable image format and a `path`
+  //    field is present (browser decodes it directly)
+  // 3) coloured letter tile (deterministic from base name)
+  const thumbSrc = resolveAssetUrl(
+    displayVersion.file.thumbnail ||
+    (IMG_EXTS.has(group.ext) && displayVersion.file.path) ||
+    null
+  );
+
+  if (thumbSrc) {
+    const img = document.createElement('img');
+    img.src = thumbSrc;
+    img.alt = displayVersion.name;
+    img.loading = 'lazy';
+    img.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block';
+    img.addEventListener('error', () => {
+      // Fall back to letter tile if the image can't load
+      img.remove();
+      thumb.style.background = thumbBg(group.base);
+      thumb.textContent = (group.base[0] || '?').toUpperCase();
+    });
+    thumb.appendChild(img);
+  } else {
+    thumb.style.background = thumbBg(group.base);
+    thumb.textContent = (group.base[0] || '?').toUpperCase();
+  }
+
+  const extBadge = document.createElement('span');
+  extBadge.className = 'thumb-ext';
+  extBadge.textContent = group.ext || 'file';
+  thumb.appendChild(extBadge);
+
+  if (displayVersion.n !== null) {
+    const vBadge = document.createElement('span');
+    vBadge.className = 'thumb-version';
+    vBadge.textContent = `v${displayVersion.n}`;
+    thumb.appendChild(vBadge);
+  }
+
+  card.appendChild(thumb);
+
+  const body = document.createElement('div');
+  body.className = 'card-body';
+
+  const nameEl = document.createElement('div');
+  nameEl.className = 'card-name';
+  nameEl.title = displayVersion.name;
+  nameEl.textContent = group.base;
+  body.appendChild(nameEl);
+
+  const meta = document.createElement('div');
+  meta.className = 'card-meta';
+  meta.innerHTML =
+    `<span>${formatSize(displayVersion.file.size)}</span>` +
+    `<span>${formatDate(displayVersion.file.modified)}</span>`;
+  body.appendChild(meta);
+
+  // Codec + duration row (videos only — keeps the card honest about the file)
+  if (displayVersion.file.codec || displayVersion.file.duration != null) {
+    const tech = document.createElement('div');
+    tech.className = 'card-meta';
+    tech.innerHTML =
+      `<span title="${displayVersion.file.codecLong || ''}">${displayVersion.file.codec || '—'}</span>` +
+      `<span>${formatDuration(displayVersion.file.duration)}</span>`;
+    body.appendChild(tech);
+  }
+
+  // Version toggle — only shown when we're in latest-only mode and there's history
+  if (!flat && group.versions.length > 1) {
+    const toggle = document.createElement('button');
+    toggle.className = 'versions-toggle';
+    const isOpen = openVersionsKey === group.key;
+    if (isOpen) toggle.classList.add('open');
+    toggle.textContent = isOpen
+      ? 'Hide history'
+      : `${group.versions.length} versions`;
+    toggle.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openVersionsKey = isOpen ? null : group.key;
+      renderGrid();
+    });
+    body.appendChild(toggle);
+
+    if (isOpen) {
+      const list = document.createElement('ul');
+      list.className = 'versions-list';
+      for (const v of group.versions) {
+        const li = document.createElement('li');
+        const isThisSelected =
+          selection &&
+          selection.folderIdx === activeFolderIdx &&
+          selection.file.name === v.name;
+        if (isThisSelected) li.classList.add('active');
+        li.innerHTML =
+          `<span><span class="v-tag">v${v.n}</span>${v.isLatest ? ' · latest' : ''}</span>` +
+          `<span>${formatDate(v.file.modified)}</span>`;
+        li.addEventListener('click', (e) => {
+          e.stopPropagation();
+          selectVersion(group, v);
+        });
+        list.appendChild(li);
+      }
+      body.appendChild(list);
+    }
+  }
+
+  card.appendChild(body);
+  card.addEventListener('click', () => selectVersion(group, displayVersion));
+
+  return card;
+}
+
+/**
+ * Build one details-view row. Compact layout, full filename with extension,
+ * codec/duration/size/date columns. Same selection model as the card view —
+ * clicking selects the displayVersion, the version toggle expands history.
+ */
+function buildRow(group, displayVersion, flat) {
+  const folder = visibleFolders()[activeFolderIdx];
+  const row    = document.createElement('article');
+  row.className = 'row';
+
+  const isSelected =
+    selection &&
+    selection.folderIdx === activeFolderIdx &&
+    selection.groupKey === group.key &&
+    selection.file.name === displayVersion.name;
+  if (isSelected) row.classList.add('selected');
+
+  // Thumbnail
+  const thumb = document.createElement('div');
+  thumb.className = 'row-thumb';
+  const src = resolveAssetUrl(
+    displayVersion.file.thumbnail ||
+    (IMG_EXTS.has(group.ext) && displayVersion.file.path) ||
+    null
+  );
+  if (src) {
+    const img = document.createElement('img');
+    img.src = src;
+    img.alt = displayVersion.name;
+    img.loading = 'lazy';
+    img.addEventListener('error', () => {
+      img.remove();
+      thumb.style.background = thumbBg(group.base);
+      thumb.textContent = (group.base[0] || '?').toUpperCase();
+    });
+    thumb.appendChild(img);
+  } else {
+    thumb.style.background = thumbBg(group.base);
+    thumb.textContent = (group.base[0] || '?').toUpperCase();
+  }
+  row.appendChild(thumb);
+
+  // Full filename (with extension)
+  const name = document.createElement('div');
+  name.className = 'row-name';
+  name.title = displayVersion.name;
+  name.textContent = displayVersion.name;
+  row.appendChild(name);
+
+  // Version badge
+  const ver = document.createElement('span');
+  ver.className = 'row-version' + (displayVersion.n === null ? ' empty' : '');
+  ver.textContent = displayVersion.n !== null ? `v${displayVersion.n}` : '—';
+  row.appendChild(ver);
+
+  // Codec
+  const codec = document.createElement('span');
+  codec.className = 'row-meta';
+  codec.style.textAlign = 'left';
+  codec.textContent = displayVersion.file.codec || (group.ext ? group.ext.toUpperCase() : '—');
+  if (displayVersion.file.codecLong) codec.title = displayVersion.file.codecLong;
+  row.appendChild(codec);
+
+  // Duration
+  const dur = document.createElement('span');
+  dur.className = 'row-meta';
+  dur.textContent = formatDuration(displayVersion.file.duration);
+  row.appendChild(dur);
+
+  // Size
+  const size = document.createElement('span');
+  size.className = 'row-meta';
+  size.textContent = formatSize(displayVersion.file.size);
+  row.appendChild(size);
+
+  // Date modified
+  const date = document.createElement('span');
+  date.className = 'row-meta';
+  date.textContent = formatDate(displayVersion.file.modified);
+  row.appendChild(date);
+
+  // Versions toggle (latest-only mode, multi-version groups)
+  if (!flat && group.versions.length > 1) {
+    const isOpen = openVersionsKey === group.key;
+    ver.style.cursor = 'pointer';
+    ver.title = `${group.versions.length} versions — click to ${isOpen ? 'hide' : 'show'} history`;
+    ver.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openVersionsKey = isOpen ? null : group.key;
+      renderGrid();
+    });
+
+    if (isOpen) {
+      const list = document.createElement('ul');
+      list.className = 'row-versions-list';
+      for (const v of group.versions) {
+        const li = document.createElement('li');
+        const isThisSelected =
+          selection && selection.file.name === v.name && selection.folderIdx === activeFolderIdx;
+        if (isThisSelected) li.classList.add('active');
+        li.innerHTML =
+          `<span title="${v.name}">${v.name}</span>` +
+          `<span class="v-tag">v${v.n}${v.isLatest ? ' · latest' : ''}</span>` +
+          `<span>${formatDuration(v.file.duration)}</span>` +
+          `<span>${formatSize(v.file.size)}</span>` +
+          `<span>${formatDate(v.file.modified)}</span>`;
+        li.addEventListener('click', (e) => {
+          e.stopPropagation();
+          selectVersion(group, v);
+        });
+        list.appendChild(li);
+      }
+      row.appendChild(list);
+    }
+  }
+
+  row.addEventListener('click', () => selectVersion(group, displayVersion));
+  return row;
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   Selection
+════════════════════════════════════════════════════════════════════════════ */
+
+function selectVersion(group, version) {
+  selection = {
+    folderIdx: activeFolderIdx,
+    groupKey:  group.key,
+    file:      version.file,
+    version:   version.n,
+  };
+  renderGrid();
+  renderSelectionBar();
+}
+
+function renderSelectionBar() {
+  const nameEl = document.getElementById('sel-name');
+  const verEl  = document.getElementById('sel-version');
+  const btn    = document.getElementById('assign-btn');
+  const layer  = document.getElementById('layer-select').value;
+
+  if (!selection) {
+    nameEl.textContent = '— pick a resource —';
+    nameEl.classList.add('empty-state');
+    verEl.textContent  = '';
+    btn.disabled = true;
+    return;
+  }
+  nameEl.textContent = selection.file.name;
+  nameEl.classList.remove('empty-state');
+  verEl.textContent  = selection.version !== null ? `v${selection.version}` : '';
+  btn.disabled = !layer;
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   Visual helpers
+════════════════════════════════════════════════════════════════════════════ */
+
+/** Deterministic gradient from base name so versions of one file share a colour. */
+function thumbBg(base) {
+  let h = 0;
+  for (let i = 0; i < base.length; i++) h = (h * 31 + base.charCodeAt(i)) | 0;
+  const hue = Math.abs(h) % 360;
+  return `linear-gradient(135deg, hsl(${hue}deg 30% 22%), hsl(${(hue + 40) % 360}deg 35% 14%))`;
+}
+
+function formatSize(bytes) {
+  if (!bytes && bytes !== 0) return '—';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+  if (bytes < 1024 * 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+  return `${(bytes / 1024 / 1024 / 1024).toFixed(2)} GB`;
+}
+
+function formatDate(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toISOString().slice(0, 10);
+}
+
+function formatDuration(seconds) {
+  if (seconds == null || !Number.isFinite(seconds)) return '—';
+  const total = Math.round(seconds);
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  if (h > 0) return `${h}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  return `${m}:${String(s).padStart(2,'0')}`;
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   Chataigne WebSocket — same conventions as scheduler.html
+════════════════════════════════════════════════════════════════════════════ */
+
+function connect() {
+  const url = `ws://${location.hostname}:${WS_PORT}`;
+  setWsState('connecting');
+
+  try { ws = new WebSocket(url); }
+  catch { setWsState('disconnected'); setTimeout(connect, 5000); return; }
+
+  ws.onopen    = ()  => { setWsState('connected'); fetchChataigneSetup(); };
+  ws.onclose   = ()  => { setWsState('disconnected'); setTimeout(connect, 5000); };
+  ws.onerror   = ()  => ws.close();
+  ws.onmessage = ()  => { /* feedback ignored for now */ };
+}
+
+function setWsState(state) {
+  wsState = state;
+  document.getElementById('ws-dot').className = `ws-dot ${state}`;
+  document.getElementById('ws-label').textContent =
+    { connecting: 'Connecting…', connected: 'Connected', disconnected: 'Disconnected' }[state];
+  updateAggregatedLed();
+}
+
+function setSidecarState(state, label) {
+  document.getElementById('sidecar-dot').className   = `ws-dot ${state}`;
+  document.getElementById('sidecar-label').textContent = label;
+  updateAggregatedLed();
+}
+
+/** Roll sidecar + Chataigne states up to a single LED:
+ *    both connected      → green
+ *    one is up            → amber (degraded)
+ *    neither / both off   → red */
+function updateAggregatedLed() {
+  const sc = document.getElementById('sidecar-dot').classList.contains('connected');
+  const ws = document.getElementById('ws-dot').classList.contains('connected');
+  const led = document.getElementById('status-led');
+  let cls;
+  if (sc && ws)        cls = 'connected';
+  else if (sc || ws)   cls = 'degraded';
+  else                 cls = 'disconnected';
+  led.className = `ws-dot ${cls}`;
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   picker-server (sidecar) — file listing + thumbnails
+════════════════════════════════════════════════════════════════════════════ */
+
+async function probeSidecar() {
+  setSidecarState('connecting', 'Sidecar…');
+  try {
+    const res = await fetch(`${SIDECAR_BASE}/api/health`, { cache: 'no-store' });
+    if (!res.ok) throw new Error(`health ${res.status}`);
+    sidecarHealth = await res.json();
+    const n = (sidecarHealth.allowedRoots || []).length;
+    setSidecarState('connected', `Sidecar · ${n} root${n === 1 ? '' : 's'}`);
+    console.log('[picker] sidecar online:', sidecarHealth);
+    // Catch the race: if folder enums already arrived from Chataigne while
+    // the probe was in flight, ensureFolderLoaded was a no-op. Trigger it
+    // now that the sidecar is known-up.
+    const f = visibleFolders()[activeFolderIdx];
+    if (f) ensureFolderLoaded(f.namePath);
+    return true;
+  } catch (err) {
+    sidecarHealth = false;
+    setSidecarState('disconnected', 'Sidecar offline');
+    console.log('[picker] sidecar offline; falling back to manifest. ' +
+                'Start picker-server to browse real folders.');
+    return false;
+  }
+}
+
+/**
+ * Lazily fetch files for a folder from the sidecar and cache them.
+ * Re-renders grid + folder rail once data arrives. No-op if sidecar is down
+ * or the folder is already cached.
+ */
+async function ensureFolderLoaded(namePath) {
+  if (!sidecarHealth || !sidecarHealth.ok) return;
+  if (!namePath) return;
+  if (liveFolderFiles.has(namePath)) return;
+
+  try {
+    const url = `${SIDECAR_BASE}/api/files?folder=${encodeURIComponent(namePath)}`;
+    const res = await fetch(url);
+    if (!res.ok) {
+      let body = {};
+      try { body = await res.json(); } catch {}
+      console.warn(`[picker] sidecar /api/files ${res.status} for "${namePath}":`, body);
+      // Cache an empty array so we don't hammer a path that's outside allowedRoots
+      liveFolderFiles.set(namePath, []);
+    } else {
+      const data = await res.json();
+      liveFolderFiles.set(namePath, Array.isArray(data.files) ? data.files : []);
+    }
+  } catch (err) {
+    console.warn(`[picker] sidecar fetch failed for "${namePath}":`, err);
+    liveFolderFiles.set(namePath, []);
+  }
+  renderFolderRail();
+  renderGrid();
+}
+
+/**
+ * Pull the folders and layers enums from Chataigne. Strategies, in order:
+ *
+ *   1) Direct GET on the parameter's absolute control address. Chataigne's
+ *      HTTP server may serve a single parameter as JSON at that path —
+ *      cleanest path when it works.
+ *   2) Walk /data recursively, looking for any object whose `controlAddress`
+ *      matches AND that carries `enumOptions`. /data only exposes items that
+ *      are placed on a dashboard, so this only succeeds once the user drags
+ *      the enum onto any dashboard.
+ *
+ * Both enums are optional. Missing folder enum → fall back to manifest
+ * folders. Missing layer enum → fall back to a mock list so the page
+ * stays clickable for offline UX work.
+ */
+async function fetchChataigneSetup() {
+  chataigneFolders = await discoverEnum(ADDR_FOLDERS_ENUM, 'folders');
+  chataigneLayers  = await discoverEnum(ADDR_LAYERS_ENUM,  'layers');
+  console.log(`[picker] discovered ${chataigneFolders.length} folders, ${chataigneLayers.length} layers from Chataigne`);
+
+  renderFolderRail();
+  renderGrid();
+  renderLayerDropdown();
+
+  // Now that we know which folder is active, ask the sidecar for its files.
+  const folders = visibleFolders();
+  if (folders[activeFolderIdx]) ensureFolderLoaded(folders[activeFolderIdx].namePath);
+}
+
+/* One-shot diagnostic captured on first /data fetch. Cleared after first run. */
+let _firstDataDump = true;
+
+async function discoverEnum(controlAddress, label) {
+  try {
+    const res = await fetch('/data');
+    if (!res.ok) throw new Error(`/data ${res.status}`);
+    const data = await res.json();
+
+    // First call: dump top-level keys and every enum-bearing node we can find
+    // anywhere in /data, so we know exactly where the options live.
+    if (_firstDataDump) {
+      _firstDataDump = false;
+      console.log('[picker DIAG] /data top-level keys:', Object.keys(data));
+      const enumBearers = [];
+      findAllWithKey(data, 'enumOptions', enumBearers);
+      console.log(`[picker DIAG] nodes with .enumOptions (${enumBearers.length}):`, enumBearers);
+      const optionBearers = [];
+      findAllWithKey(data, 'options', optionBearers);
+      console.log(`[picker DIAG] nodes with .options (${optionBearers.length}):`, optionBearers);
+    }
+
+    const matchedNode = findNodeByAddress(data, controlAddress);
+    if (!matchedNode) {
+      console.warn(`[picker] ${label}: no node found with controlAddress="${controlAddress}".`);
+      return [];
+    }
+    console.log(`[picker] ${label} matched node — keys:`, Object.keys(matchedNode));
+    console.log(`[picker] ${label} matched node — JSON:\n` + JSON.stringify(matchedNode, null, 2));
+
+    const opts = parseEnumOptions(matchedNode);
+    if (opts.length) {
+      console.log(`[picker] ${label}: ${opts.length} parsed options →`, opts);
+      return opts;
+    }
+    console.warn(`[picker] ${label}: matched the node but parser found 0 options. ` +
+                 `Inspect the JSON above and the DIAG dumps; share with Claude.`);
+  } catch (err) {
+    console.warn(`[picker] /data fetch failed for ${label}:`, err);
+  }
+  return [];
+}
+
+/** Push every object with the given key into `out`, walking arrays + objects. */
+function findAllWithKey(node, key, out) {
+  if (!node || typeof node !== 'object') return;
+  if (Array.isArray(node)) {
+    for (const item of node) findAllWithKey(item, key, out);
+    return;
+  }
+  if (key in node) out.push(node);
+  for (const k of Object.keys(node)) {
+    const v = node[k];
+    if (v && typeof v === 'object') findAllWithKey(v, key, out);
+  }
+}
+
+/**
+ * Walk an arbitrary JSON tree and return the FIRST object whose
+ * `controlAddress` property exactly equals the target. Returns the matched
+ * object itself (so callers can inspect any field, not just enumOptions).
+ */
+function findNodeByAddress(node, targetAddress) {
+  if (!node) return null;
+  if (Array.isArray(node)) {
+    for (const item of node) {
+      const found = findNodeByAddress(item, targetAddress);
+      if (found) return found;
+    }
+    return null;
+  }
+  if (typeof node !== 'object') return null;
+  if (node.controlAddress === targetAddress) return node;
+  for (const k of Object.keys(node)) {
+    const v = node[k];
+    if (v && typeof v === 'object') {
+      const found = findNodeByAddress(v, targetAddress);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
+/**
+ * Extract `[{label, value}]` from anything that carries enumOptions.
+ *
+ * Chataigne's /data serializes enum options as an *array* (to preserve
+ * order in JSON), not as the plain object map you see in the noisette file.
+ * Each array entry is a single-key object: `[{ Hero: "Media/Hero" }, …]`.
+ * We also tolerate plain-object map and `{key,value}` shapes for safety.
+ */
+function parseEnumOptions(obj) {
+  if (!obj || typeof obj !== 'object') return [];
+  // Chataigne's /data uses `options`; the noisette file uses `enumOptions`.
+  // Some shapes nest the data on a child parameter — check both.
+  const opts =
+    obj.options ||
+    obj.enumOptions ||
+    (Array.isArray(obj.parameters) && (obj.parameters[0]?.options || obj.parameters[0]?.enumOptions));
+  if (!opts) return [];
+
+  if (Array.isArray(opts)) {
+    const out = [];
+    for (let i = 0; i < opts.length; i++) {
+      const entry = opts[i];
+      if (entry == null) continue;
+
+      // Array-of-strings — labels lost upstream; use index as label
+      if (typeof entry === 'string') {
+        out.push({ label: String(i), value: entry });
+        continue;
+      }
+      // Array-of-pair-arrays: ["Hero", "Media/Hero"]
+      if (Array.isArray(entry) && entry.length === 2) {
+        out.push({ label: String(entry[0]), value: String(entry[1] ?? '') });
+        continue;
+      }
+      if (typeof entry !== 'object') continue;
+
+      // Object pair: { key, id } (Chataigne /data shape — key=label, id=value)
+      if ('key' in entry && 'id' in entry) {
+        out.push({ label: String(entry.key), value: String(entry.id ?? '') });
+        continue;
+      }
+      // Object pair: { key, value } or { label, value }
+      if ('key' in entry && 'value' in entry) {
+        out.push({ label: String(entry.key), value: String(entry.value ?? '') });
+        continue;
+      }
+      if ('label' in entry && 'value' in entry) {
+        out.push({ label: String(entry.label), value: String(entry.value ?? '') });
+        continue;
+      }
+      // Single-key object: { Hero: "Media/Hero" }
+      const keys = Object.keys(entry);
+      if (keys.length === 1) {
+        const k = keys[0];
+        out.push({ label: k, value: String(entry[k] ?? '') });
+      }
+    }
+    return out;
+  }
+
+  if (typeof opts === 'object') {
+    // Plain map shape (matches the noisette serialization)
+    return Object.keys(opts).map((k) => ({ label: k, value: String(opts[k] ?? '') }));
+  }
+  return [];
+}
+
+/**
+ * Recursively walk an arbitrary JSON tree (typically Chataigne's /data
+ * response) and return the first enum's options where any nested object's
+ * `controlAddress` matches the target. Handles dashboards/items, parameters
+ * arrays, and the various wrapping layers Chataigne uses.
+ */
+function walkForEnum(node, targetAddress) {
+  if (!node) return [];
+  if (Array.isArray(node)) {
+    for (const item of node) {
+      const found = walkForEnum(item, targetAddress);
+      if (found.length) return found;
+    }
+    return [];
+  }
+  if (typeof node !== 'object') return [];
+
+  if (node.controlAddress === targetAddress) {
+    const opts = parseEnumOptions(node);
+    if (opts.length) return opts;
+  }
+  // Some shapes nest the enumOptions in parameters[0]; check there too.
+  if (Array.isArray(node.parameters)) {
+    for (const p of node.parameters) {
+      if (p?.controlAddress === targetAddress) {
+        const opts = parseEnumOptions(p);
+        if (opts.length) return opts;
+      }
+    }
+  }
+  for (const k of Object.keys(node)) {
+    const v = node[k];
+    if (v && typeof v === 'object') {
+      const found = walkForEnum(v, targetAddress);
+      if (found.length) return found;
+    }
+  }
+  return [];
+}
+
+function renderLayerDropdown() {
+  const sel  = document.getElementById('layer-select');
+  const prev = sel.value;
+  sel.innerHTML = '<option value="">— select layer —</option>';
+
+  const opts = chataigneLayers.length > 0
+    ? chataigneLayers
+    : [
+        // Mock fallback so the prototype is interactive offline
+        { label: 'Timeline 1.Layer 1', value: 'Timeline 1.Layer 1' },
+        { label: 'Timeline 1.Layer 2', value: 'Timeline 1.Layer 2' },
+        { label: 'Timeline 1.Layer 3', value: 'Timeline 1.Layer 3' },
+        { label: 'Timeline 2.Layer 1', value: 'Timeline 2.Layer 1' },
+      ];
+
+  const og = document.createElement('optgroup');
+  og.label = chataigneLayers.length > 0 ? 'Layers (Chataigne)' : 'Mock layers (no Chataigne data)';
+  for (const opt of opts) {
+    const o = document.createElement('option');
+    o.value = opt.value; o.textContent = opt.label;
+    og.appendChild(o);
+  }
+  sel.appendChild(og);
+
+  if (prev) sel.value = prev;
+  renderSelectionBar();
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   Submit (stub)
+════════════════════════════════════════════════════════════════════════════ */
+
+function sendToChataigne(controlAddress, value) {
+  if (ws?.readyState !== WebSocket.OPEN) return false;
+  ws.send(JSON.stringify({ controlAddress, value }));
+  return true;
+}
+
+function submit() {
+  if (!selection) return;
+  const layer = document.getElementById('layer-select').value;
+  if (!layer) return;
+
+  // Prefer the absolute disk path provided by the sidecar; fall back to the
+  // Pixera namePath construction when running in manifest-only (offline) mode.
+  const resourcePath = selection.file.path || `${visibleFolders()[selection.folderIdx].namePath}/${selection.file.name}`;
+
+  // Pattern: write the two strings, then fire the trigger. Chataigne handles
+  // messages serially, so the trigger's mapping reads the latest values.
+  // If Chataigne isn't connected, just preview the payload.
+  if (wsState !== 'connected') {
+    console.log('[picker] (offline preview) would assign:', { layer, resourcePath });
+    showToast(`Offline · ${selection.file.name} → ${layer}`);
+    return;
+  }
+
+  sendToChataigne(ADDR_LAYER_PATH,    layer);
+  sendToChataigne(ADDR_RESOURCE_PATH, resourcePath);
+  sendToChataigne(ADDR_ASSIGN,        true);
+
+  showToast(`Assigned ${selection.file.name} → ${layer}`);
+  console.log('[picker] sent to Chataigne:', { layer, resourcePath });
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   Boot
+════════════════════════════════════════════════════════════════════════════ */
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('show-all-versions').addEventListener('change', (e) => {
+    showAllVersions = e.target.checked;
+    openVersionsKey = null;
+    renderGrid();
+  });
+  document.getElementById('folder-select').addEventListener('change', (e) => {
+    activeFolderIdx = parseInt(e.target.value, 10) || 0;
+    openVersionsKey = null;
+    selection = null;
+    renderFolderRail();
+    renderGrid();
+    renderSelectionBar();
+    const f = visibleFolders()[activeFolderIdx];
+    if (f) ensureFolderLoaded(f.namePath);
+  });
+  document.getElementById('layer-select').addEventListener('change', renderSelectionBar);
+  document.getElementById('assign-btn').addEventListener('click', submit);
+
+  // Filter — instant client-side, no debounce needed (in-memory list)
+  document.getElementById('filter-input').addEventListener('input', (e) => {
+    filterText = e.target.value;
+    renderGrid();
+  });
+
+  // Sort
+  document.getElementById('sort-select').addEventListener('change', (e) => {
+    sortBy = e.target.value;
+    renderGrid();
+  });
+
+  // View toggle (cards / details)
+  document.querySelectorAll('.view-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      viewMode = btn.dataset.view;
+      document.querySelectorAll('.view-btn').forEach((b) =>
+        b.classList.toggle('active', b === btn));
+      btn.blur();
+      openVersionsKey = null;
+      renderGrid();
+    });
+  });
+
+  loadManifest();
+  connect();
+  probeSidecar();
+});
+</script>
+</body>
+</html>

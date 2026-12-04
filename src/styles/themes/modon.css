@@ -1,0 +1,104 @@
+/* MODON / Ras El Hekma Brand — Light
+   Source: REH Brand Guidelines (June 2024)
+
+   Primary palette:
+     TEAL         #003F49   (R0  G63  B73)    - lead colour
+     AQUA         #C6E0E0   (R198 G224 B224)  - secondary surface
+     HAZE         #E4EFEE   (R228 G239 B238)  - lighter surface
+     COTTON       #F9F8F2   (R249 G248 B242)  - off-white background
+
+   Typography:
+     Arizona Flare Light  - main body + UI
+     Arizona Flare Regular - logo lockup, occasional highlight
+     Koufiya LT           - Arabic (preloaded for future use)
+
+   Voice:
+     UPPERCASE headlines + buttons with +50pt tracking (~0.05em)
+     Sentence case body, no tracking
+
+   Activate via ?brand=modon */
+
+@font-face {
+  font-family: 'Arizona Flare';
+  /* woff2 preferred (smaller, ~50 KB); otf fallback (~140 KB) for browsers
+     that don't grok woff2.  Only the Light weight (300) is shipped at the
+     moment — Regular and Koufiya can be added when the brand needs them. */
+  src: url('/fonts/ABCArizonaFlare-Light.woff2') format('woff2'),
+       url('/fonts/ABCArizonaFlare-Light.otf')   format('opentype');
+  font-weight: 300; font-style: normal; font-display: swap;
+}
+
+:root[data-brand="modon"] {
+  /* Surfaces — light, warm */
+  --color-bg:          #F9F8F2;   /* Cotton */
+  --color-surface:     #E4EFEE;   /* Haze */
+  --color-surface-2:   #C6E0E0;   /* Aqua */
+  --color-text:        #003F49;   /* Teal */
+  --color-border:      rgba(0, 63, 73, 0.32);   /* bumped from 0.22 for visibility */
+  --color-muted:       rgba(0, 63, 73, 0.68);   /* bumped from 0.50 so labels read solidly */
+  --color-overlay:     rgba(0, 63, 73, 0.08);
+
+  /* Control states — teal-on-cotton inverts to cotton-on-teal when active */
+  --color-on:          #003F49;
+  --color-on-text:     #F9F8F2;
+  --color-off:         transparent;
+  --color-off-text:    #003F49;
+  --color-triggered:   #003F49;
+
+  /* Slider */
+  --color-track:       rgba(0, 63, 73, 0.18);
+  --color-fill:        #003F49;
+  --color-thumb:       #003F49;
+
+  /* Status (live signals — kept legible against light bg) */
+  --color-connected:   #003F49;
+  --color-disconnected:rgba(0, 63, 73, 0.30);
+
+  /* Typography — Arizona Flare everywhere; weight 300 for body, 400 for accents */
+  --font-heading:      'Arizona Flare', Georgia, serif;
+  --font-body:         'Arizona Flare', Georgia, serif;
+  --font-mono:         'Arizona Flare', Georgia, serif;
+
+  /* Generous tracking matches the +50pt brand guideline */
+  --tracking-button:   0.08em;
+  --tracking-display:  0.06em;
+
+  /* Soft, rounded corners */
+  --radius-sm:         8px;
+  --radius-md:         12px;
+  --radius-pill:       999px;
+
+  --brand-name:        'REH';
+}
+
+/* Arizona Flare Light is the only weight shipped (per REH brand guidance:
+   "Light is our main typeface that we use throughout the brand"). At UI
+   sizes the serif strokes can look anemic on a light background, so we
+   thicken them slightly via text-stroke. This synthesizes a stronger
+   visual weight without needing to ship the Regular file.
+
+   text-stroke is well-supported in Chromium-based browsers (which Chataigne
+   uses via QtWebEngine) — falls back gracefully elsewhere. */
+:root[data-brand="modon"] body {
+  font-weight: 300;
+  -webkit-text-stroke: 0.35px currentColor;
+  text-rendering: geometricPrecision;
+}
+
+/* Comments act as section / sub-section labels.  REH brand prescribes
+   UPPERCASE + wide tracking for headlines — we lean into that so comments
+   read as distinctly different from button text rather than just a tinted
+   variant of it.
+
+   Treatment:
+     - Brand teal at 60% opacity → readable but recedes vs solid-teal buttons
+     - UPPERCASE + 0.18em tracking → clear typographic role-marker
+     - !important because Chataigne stores per-comment colours inline in
+       the noisette (authored for PA's dark theme), which would otherwise
+       override these rules. */
+:root[data-brand="modon"] .comment {
+  color: rgba(0, 63, 73, 0.60) !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.18em !important;
+  font-weight: 300 !important;
+}

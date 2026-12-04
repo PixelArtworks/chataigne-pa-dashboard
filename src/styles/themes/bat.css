@@ -1,0 +1,315 @@
+/* BAT Masterbrand — Dark (control-room)
+   Source: BAT Masterbrand VI Guidelines
+   Canvas: dark blue #0e2b63 · Accent: cyan #00b1eb · Font: Aeroport
+   Applied when <html data-brand="bat">. Use ?brand=bat.
+
+   Design intent:
+   - One coherent palette. The operator's ad-hoc per-control colours are
+     discarded (see composables/brand.ts) and re-mapped to semantic roles.
+   - Flat chrome — the chunky Chataigne bevel (borderWidth 30) is overridden
+     back to a 1px hairline.
+   - The codex strip (BAT's signature multi-colour band) sits under the nav. */
+
+@font-face {
+  font-family: 'Aeroport';
+  src: url('/fonts/Aeroport-Regular.woff2') format('woff2');
+  font-weight: 400; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: 'Aeroport';
+  src: url('/fonts/Aeroport-Medium.woff2') format('woff2');
+  font-weight: 500; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: 'Aeroport';
+  src: url('/fonts/Aeroport-Bold.woff2') format('woff2');
+  font-weight: 700; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: 'Aeroport';
+  src: url('/fonts/Aeroport-Black.woff2') format('woff2');
+  font-weight: 900; font-style: normal; font-display: swap;
+}
+
+:root[data-brand="bat"] {
+  /* Canvas / surfaces */
+  --color-bg:          #0e2b63;   /* BAT dark blue */
+  --color-surface:     #1b4d97;   /* neutral button / panel — lifted for contrast */
+  --color-surface-2:   #245bad;
+  --color-text:        #ffffff;
+  --color-border:      rgba(120, 186, 240, 0.55);  /* light-blue hairline, visible on dark */
+  --color-muted:       rgba(255, 255, 255, 0.60);
+  --color-overlay:     rgba(255, 255, 255, 0.06);
+
+  /* Borders scale with the big 2960px canvas — 1px is invisible there */
+  --border-width:      3px;
+
+  /* Control states — active = cyan */
+  --color-on:          #00b1eb;
+  --color-on-text:     #04283f;
+  --color-off:         transparent;
+  --color-off-text:    #ffffff;
+  --color-triggered:   #00b1eb;
+
+  /* Slider */
+  --color-track:       rgba(255, 255, 255, 0.16);
+  --color-fill:        #00b1eb;
+  --color-thumb:       #ffffff;
+
+  /* Status */
+  --color-connected:   #50af47;
+  --color-disconnected:rgba(255, 255, 255, 0.35);
+
+  /* Semantic roles (BAT palette) */
+  --color-positive:      #50af47;
+  --color-positive-text: #06280b;
+  --color-danger:        #e72582;
+  --color-danger-text:   #340316;
+
+  /* Typography — Aeroport (Bold headings, Medium/Regular UI; Light never on screen) */
+  --font-heading:      'Aeroport', 'Segoe UI', system-ui, Arial, sans-serif;
+  --font-body:         'Aeroport', 'Segoe UI', system-ui, Arial, sans-serif;
+  --font-mono:         'Aeroport', 'Segoe UI', system-ui, Arial, sans-serif;
+
+  --tracking-button:   0.06em;
+  --tracking-display:  0.02em;
+
+  /* Corner radius — soft, not pill */
+  --radius-sm:         6px;
+  --radius-md:         10px;
+  --radius-pill:       999px;
+
+  --brand-name:        'BAT';
+}
+
+/* ── Kill the operator's ad-hoc colours; normalise to the token palette ──────
+   Every control component sets its colour as an inline CSS custom property with
+   a token fallback. Overriding the property with !important reinstates the
+   theme token, so nothing stays the rainbow colour Chataigne pushed. */
+:root[data-brand="bat"] .link-btn,
+:root[data-brand="bat"] .toggle-btn,
+:root[data-brand="bat"] .trigger-btn {
+  --btn-bg:            var(--color-surface) !important;
+  --btn-bg-off:        var(--color-surface) !important;
+  --btn-bg-on:         var(--color-on)      !important;
+  --btn-text:          var(--color-text)    !important;
+  --btn-border-color:  var(--color-border)  !important;
+  --btn-border-width:  var(--border-width)  !important;
+}
+:root[data-brand="bat"] .num-label,
+:root[data-brand="bat"] .int-step {
+  --num-bg:            var(--color-surface) !important;
+  --num-text:          var(--color-text)    !important;
+  --num-border:        var(--color-border)  !important;
+  --num-border-width:  var(--border-width)  !important;
+}
+:root[data-brand="bat"] .enum-dropdown,
+:root[data-brand="bat"] .enum-bar,
+:root[data-brand="bat"] .enum-btn {
+  --enum-bg:           var(--color-surface) !important;
+  --enum-text:         var(--color-text)    !important;
+  --enum-border:       var(--color-border)  !important;
+  --enum-border-width: var(--border-width)  !important;
+}
+:root[data-brand="bat"] .string-input {
+  --str-bg:            var(--color-surface) !important;
+  --str-text:          var(--color-text)    !important;
+  --str-border:        var(--color-border)  !important;
+  --str-border-width:  var(--border-width)  !important;
+}
+:root[data-brand="bat"] .slider {
+  --track-bg:          var(--color-track)   !important;
+  --track-fill:        var(--color-fill)    !important;
+  --label-color:       var(--color-text)    !important;
+}
+
+/* ── Semantic button roles (set by brand.ts via data-role) ──────────────────
+   Only clearly green / red controls get an accent; everything else stays the
+   neutral surface set above. */
+:root[data-brand="bat"] .trigger-btn[data-role="positive"],
+:root[data-brand="bat"] .toggle-btn[data-role="positive"],
+:root[data-brand="bat"] .link-btn[data-role="positive"] {
+  background-color: var(--color-positive) !important;
+  color:            var(--color-positive-text) !important;
+  border-color:     var(--color-positive) !important;
+}
+:root[data-brand="bat"] .trigger-btn[data-role="danger"],
+:root[data-brand="bat"] .toggle-btn[data-role="danger"],
+:root[data-brand="bat"] .link-btn[data-role="danger"] {
+  background-color: var(--color-danger) !important;
+  color:            var(--color-danger-text) !important;
+  border-color:     var(--color-danger) !important;
+}
+
+/* Headings / section labels (operator's "blankTitle" items, and target-less
+   links) → chrome-less text, left-aligned, non-interactive. */
+:root[data-brand="bat"] .trigger-btn[data-role="title"],
+:root[data-brand="bat"] .link-btn[data-role="title"] {
+  background: transparent !important;
+  border: none !important;
+  color: #ffffff !important;
+  justify-content: flex-start !important;
+  font-weight: 700 !important;
+  letter-spacing: var(--tracking-display) !important;
+  pointer-events: none !important;
+}
+:root[data-brand="bat"] .trigger-btn[data-role="title"] .label,
+:root[data-brand="bat"] .link-btn[data-role="title"] .label {
+  font-weight: 700;
+  text-align: left;
+}
+
+/* Momentary press → cyan flash rather than the default white invert */
+:root[data-brand="bat"] .trigger-btn.is-triggered {
+  background-color: var(--color-on) !important;
+  color:            var(--color-on-text) !important;
+}
+
+/* Enum bar selected segment → cyan (the component reuses --enum-text as the
+   active background, which we've retinted white; force the accent instead) */
+:root[data-brand="bat"] .enum-btn.is-active {
+  background: var(--color-on) !important;
+  color:      var(--color-on-text) !important;
+}
+
+/* Image preview buttons (e.g. Logo Preview) stay full colour — the default
+   grayscale-when-idle is for toggle off-states, wrong for a live preview. */
+:root[data-brand="bat"] .trigger-btn.has-image { filter: none !important; }
+
+/* ── Chunky vertical fader (Volume Control) — the 1px track is unusable ─────── */
+:root[data-brand="bat"] .slider { padding: clamp(8px, 1.1vh, 26px) !important; gap: clamp(6px, 0.9vh, 18px) !important; }
+:root[data-brand="bat"] .slider.is-vertical .track {
+  width: clamp(30px, 3.4vw, 88px) !important;
+  height: auto !important;
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  background: rgba(255, 255, 255, 0.14) !important;
+  border-radius: 999px !important;
+}
+:root[data-brand="bat"] .slider .fill { border-radius: 999px !important; }
+:root[data-brand="bat"] .slider.is-vertical .thumb {
+  width: clamp(42px, 4.2vw, 108px) !important;
+  height: clamp(16px, 1.7vh, 36px) !important;
+  border-radius: 8px !important;
+  background: #ffffff !important;
+  box-shadow: 0 0 0 clamp(2px, 0.35vh, 6px) rgba(0, 177, 235, 0.5) !important;
+}
+:root[data-brand="bat"] .slider .meta { justify-content: center !important; }
+/* Vertical fader shows only the big value; the horizontal sliders (below) keep
+   their "Volume" / "Lights: N%" label. */
+:root[data-brand="bat"] .slider.is-vertical .name { display: none !important; }
+:root[data-brand="bat"] .slider .value {
+  font-family: var(--font-body) !important;
+  font-size: clamp(22px, 2vw, 54px) !important;
+  font-weight: 700 !important;
+  opacity: 1 !important;
+}
+
+/* ── Horizontal slider (footer Volume / Lights) — touch-first, big label ──────
+   These are DashboardParameterItems the operator set to "Horizontal Slider".
+   IMPORTANT: they live INSIDE the canvas, which is transform-scaled to fit the
+   tablet (~0.4 on an iPad). So size in CANVAS px, not vw/vh — viewport units are
+   measured against the window and then scaled DOWN with the canvas, coming out
+   tiny (that's why the label read ~13px before). Values below are canvas px;
+   at ~0.4 scale a 64px label lands ~26px on the iPad. The whole track is
+   drag-anywhere, so there are no fiddly end buttons any more. */
+:root[data-brand="bat"] .slider:not(.is-vertical) {
+  padding: 14px 30px !important;
+  gap: 10px !important;
+}
+:root[data-brand="bat"] .slider:not(.is-vertical) .track {
+  height: 42px !important;
+  border-radius: 999px !important;
+}
+:root[data-brand="bat"] .slider:not(.is-vertical) .thumb {
+  width:  92px !important;
+  height: 62px !important;
+  border-radius: 16px !important;
+  background: #ffffff !important;
+  box-shadow: 0 0 0 8px rgba(0, 177, 235, 0.5) !important;
+}
+:root[data-brand="bat"] .slider:not(.is-vertical) .name {
+  display: block !important;
+  font-family: var(--font-body) !important;
+  font-size: 64px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.02em !important;
+  color: var(--color-text) !important;
+  white-space: nowrap !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+}
+:root[data-brand="bat"] .slider:not(.is-vertical) .value {
+  font-size: 64px !important;
+  opacity: 1 !important;
+}
+
+/* Aeroport reads best a touch tighter; headings in Bold */
+:root[data-brand="bat"] .trigger-btn .label,
+:root[data-brand="bat"] .link-btn .label,
+:root[data-brand="bat"] .toggle-btn .label {
+  font-weight: 500;
+}
+
+/* Give button labels breathing room so long text (e.g. "Ground Floor
+   Reception") wraps inside a padded box rather than running edge-to-edge. */
+:root[data-brand="bat"] .trigger-btn:not(.has-image),
+:root[data-brand="bat"] .toggle-btn:not(.has-image),
+:root[data-brand="bat"] .link-btn {
+  padding: clamp(6px, 0.9vh, 20px) clamp(16px, 1.7vw, 44px) !important;
+}
+:root[data-brand="bat"] .trigger-btn .label,
+:root[data-brand="bat"] .toggle-btn .label,
+:root[data-brand="bat"] .link-btn .label {
+  text-align: center;
+  line-height: 1.18;
+  overflow-wrap: break-word;
+  max-width: 100%;
+}
+:root[data-brand="bat"] .comment {
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--color-text) !important;
+  background-color: transparent !important;
+}
+
+/* ── Top nav → BAT bar with codex hairline ──────────────────────────────────
+   App.vue styles are scoped; these global rules target the same classes and
+   win via !important where the scoped rule would otherwise tie. */
+:root[data-brand="bat"] .dash-list {
+  top: 0 !important;
+  left: 0 !important;
+  right: 0;
+  width: 100%;
+  gap: 0 !important;
+  padding: 0 !important;
+  flex-wrap: nowrap !important;   /* keep all tabs on one row */
+  background: #0a2150;
+  /* codex strip as the bar's bottom edge — scales with the canvas */
+  border-bottom: clamp(6px, 0.7vh, 16px) solid transparent;
+  border-image: linear-gradient(90deg,
+    #0e2b63 0 30%, #004f9f 30% 47%, #00b1eb 47% 61%, #ef7d00 61% 70%,
+    #ffbb00 70% 77%, #50af47 77% 85%, #afca0b 85% 90%, #5a328a 90% 95%,
+    #e72582 95% 100%) 1;
+}
+:root[data-brand="bat"] .dash-btn {
+  height: clamp(44px, 5vh, 108px) !important;
+  border-radius: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  color: var(--color-muted) !important;
+  border-bottom: clamp(3px, 0.42vh, 9px) solid transparent !important;
+  font-size: clamp(11px, 0.82vw, 25px) !important;
+  padding: 0 clamp(7px, 0.8vw, 22px) !important;
+  letter-spacing: 0.04em !important;
+  white-space: nowrap !important;
+}
+:root[data-brand="bat"] .dash-btn:hover {
+  color: #ffffff !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+}
+:root[data-brand="bat"] .dash-btn.is-active {
+  color: #ffffff !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+  border-bottom-color: var(--color-on) !important;
+}
